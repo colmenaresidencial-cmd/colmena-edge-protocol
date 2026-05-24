@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/open-ap.schema.json",
+  "title": "OPEN_AP command",
+  "description": "Cloud → Edge command to fire the relay binding of an AccessPoint. Triggered by the caseta tablet's 'Abrir pluma' button, by automated rules, or by the cloud after evaluating an ACCESS_REQUEST.",
+  "type": "object",
+  "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "expiresAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "commandId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "commandType": {
+      "type": "string",
+      "const": "OPEN_AP"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Edge SHOULD drop the command if processed past this instant — protects against stale commands replayed after long buffer flushes."
+    },
+    "payload": {
+      "type": "object",
+      "required": ["accessPointId", "requestedBy", "ttlMs", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "accessPointId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "requestedBy": {
+          "type": "object",
+          "required": ["kind", "displayName"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["GUARD", "RESIDENT", "SYSTEM"]
+            },
+            "userId": {
+              "type": ["string", "null"],
+              "format": "uuid",
+              "description": "Null for SYSTEM-initiated opens (scheduled rules, panic auto-open, etc.)."
+            },
+            "displayName": {
+              "type": "string",
+              "description": "Human-readable identifier for the audit log."
+            }
+          }
+        },
+        "ttlMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 30000,
+          "description": "How long to hold the relay contact closed. Typical barrier motors need 500–1000ms; magnetic locks may need 100ms; emergency releases may want 30s."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Free-text audit reason. Surfaced in admin SPA next to the AccessEvent row."
+        }
+      }
+    }
+  }
+}

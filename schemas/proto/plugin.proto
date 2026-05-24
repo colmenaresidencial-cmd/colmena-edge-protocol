@@ -1,0 +1,280 @@
+// Colmena Edge Protocol — Plugin SDK gRPC contract.
+//
+// A plugin is a subprocess spawned by the Edge daemon. It speaks this
+// gRPC service over its stdin/stdout (the daemon multiplexes a normal
+// gRPC server over the process's stdio so plugins don't need network
+// permissions to participate).
+//
+// Versioning: this file is part of the colmena-edge-protocol repository
+// and follows the same SemVer rules as the wire protocol. A plugin
+// built against version 0.1.x can be loaded by a daemon supporting
+// 0.1.x or 0.2.x (back-compat across minor). It is refused by a 1.0.x
+// daemon (major bump).
+
+syntax = "proto3";
+
+package com.colmena.edge.plugin.v1;
+
+option go_package = "github.com/colmenaresidencial-cmd/colmena-edge-protocol/proto/plugin/v1;pluginv1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// The single service every plugin implements. See plugin-sdk.md for
+// the contract each method must honor (idempotency, sequence ids,
+// resource limits, etc.).
+service ColmenaPlugin {
+  // ── Lifecycle ────────────────────────────────────────────────────
+
+  // Called once after spawn. The plugin should:
+  //   1. Validate its config against its declared schema.
+  //   2. Open connections to its hardware (serial, MQTT, HTTP, etc.).
+  //   3. Return OK with a list of capabilities it provides.
+  // If anything fails fatally, return an error — the daemon will
+  // crash-loop with exponential backoff.
+  rpc Start(StartRequest) returns (StartResponse);
+
+  // Called during daemon shutdown. The plugin gets a grace window
+  // (default 5s) to flush, close handles, and return OK. After the
+  // window, the daemon SIGTERMs; after 2 more seconds, SIGKILL.
+  rpc Stop(StopRequest) returns (StopResponse);
+
+  // Polled every 30s. Lightweight — must return in <500ms or the
+  // daemon marks the plugin DEGRADED.
+  rpc Healthcheck(google.protobuf.Empty) returns (HealthcheckResponse);
+
+  // ── Operations ───────────────────────────────────────────────────
+
+  // The daemon forwards relevant cloud commands here. The plugin
+  // executes (e.g. fires a relay, syncs a credential to a reader) and
+  // returns the result synchronously. MUST be idempotent on commandId.
+  rpc HandleCommand(Command) returns (CommandResult);
+
+  // ── Streaming ────────────────────────────────────────────────────
+
+  // Long-lived server stream the daemon opens once and keeps open for
+  // the plugin's lifetime. The plugin pushes any events it observes
+  // (card swipes, line cuts, intercom calls, etc.). Reconnects with
+  // ascending eventId let the daemon detect missed events.
+  rpc StreamEvents(google.protobuf.Empty) returns (stream Event);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Start / Stop
+// ─────────────────────────────────────────────────────────────────────
+
+message StartRequest {
+  // The plugin's runtime configuration, as declared by the operator
+  // in the admin SPA. The shape conforms to the plugin's own
+  // configSchema (from plugin.yaml). The daemon does NOT validate
+  // semantically — the plugin must.
+  string config_json = 1;
+
+  // Pre-shared per-plugin secret for the daemon ↔ plugin IPC. The
+  // plugin echoes this back on every event/result so the daemon can
+  // detect a misbehaving / spoofed plugin attempting to inject events.
+  string ipc_secret = 2;
+
+  // Protocol version the daemon expects. The plugin should refuse to
+  // start if it can't speak this version.
+  string protocol_version = 3;
+}
+
+message StartResponse {
+  // Capabilities the plugin can fulfill — informs the daemon which
+  // command types to route here.
+  repeated CommandType supported_commands = 1;
+
+  // Optional human-readable status line for logs.
+  string status = 2;
+}
+
+message StopRequest {
+  // Why the daemon is asking. Useful for plugins that want to checkpoint
+  // before exit.
+  StopReason reason = 1;
+}
+
+message StopResponse {
+  // The plugin's parting status. Logged by the daemon.
+  string status = 1;
+}
+
+enum StopReason {
+  STOP_REASON_UNSPECIFIED = 0;
+  STOP_REASON_DAEMON_SHUTDOWN = 1;
+  STOP_REASON_PLUGIN_DISABLED = 2;
+  STOP_REASON_PLUGIN_UPGRADE = 3;
+  STOP_REASON_CONFIG_CHANGED = 4;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Health
+// ─────────────────────────────────────────────────────────────────────
+
+message HealthcheckResponse {
+  Health status = 1;
+  // Optional one-line message describing the state.
+  string detail = 2;
+  // Plugin-side counters useful for fleet observability.
+  map<string, int64> counters = 3;
+}
+
+enum Health {
+  HEALTH_UNSPECIFIED = 0;
+  HEALTH_ONLINE = 1;     // Everything fine.
+  HEALTH_DEGRADED = 2;   // Reduced capability (e.g. lost serial port, MQTT broker unreachable).
+  HEALTH_OFFLINE = 3;    // Cannot serve requests.
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Commands (daemon → plugin)
+// ─────────────────────────────────────────────────────────────────────
+
+enum CommandType {
+  COMMAND_TYPE_UNSPECIFIED = 0;
+  COMMAND_TYPE_OPEN_AP = 1;
+  COMMAND_TYPE_CREDENTIAL_UPSERT = 2;
+  COMMAND_TYPE_CREDENTIAL_REVOKE = 3;
+  COMMAND_TYPE_CONFIG_UPDATE = 4;
+  COMMAND_TYPE_ACCESS_DECISION = 5;
+}
+
+message Command {
+  // UUID generated by the daemon. The plugin uses this to deduplicate
+  // retries — store the last N processed ids and return the cached
+  // result on repeat.
+  string command_id = 1;
+
+  CommandType type = 2;
+
+  // ISO-8601 deadline; the plugin SHOULD drop the command if past.
+  google.protobuf.Timestamp expires_at = 3;
+
+  // Type-specific payload. The plugin reads only the variant matching `type`.
+  oneof payload {
+    OpenApPayload open_ap = 10;
+    CredentialUpsertPayload credential_upsert = 11;
+    CredentialRevokePayload credential_revoke = 12;
+    ConfigUpdatePayload config_update = 13;
+    AccessDecisionPayload access_decision = 14;
+  }
+}
+
+message OpenApPayload {
+  string access_point_id = 1;
+  int32 ttl_ms = 2;             // Hold the relay closed for this long.
+  string requested_by = 3;       // Display name for audit (the daemon already logged the structured form).
+  string reason = 4;
+}
+
+message CredentialUpsertPayload {
+  string credential_id = 1;
+  string tag = 2;                // Hex string, optional.
+  bytes public_key = 3;          // Ed25519 pubkey, optional.
+  repeated string scope = 4;     // Access point ids this credential opens.
+  google.protobuf.Timestamp valid_from = 5;
+  google.protobuf.Timestamp valid_until = 6;
+  string schedule_rrule = 7;     // Optional RFC 5545 RRULE.
+}
+
+message CredentialRevokePayload {
+  string credential_id = 1;
+  string reason = 2;
+}
+
+message ConfigUpdatePayload {
+  string access_point_id = 1;
+  repeated string auth_methods = 2;   // String form of the AuthMethod enum.
+  bool guard_mediated = 3;
+  string operating_hours_rrule = 4;
+  // Plugin-specific opaque config blob. Only THIS plugin reads it; the
+  // daemon passes through.
+  string config_json = 5;
+}
+
+message AccessDecisionPayload {
+  string in_response_to_event_id = 1;
+  bool granted = 2;
+  string credential_id = 3;
+  string reason = 4;
+  int32 ttl_ms = 5;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Command results (plugin → daemon synchronous reply)
+// ─────────────────────────────────────────────────────────────────────
+
+message CommandResult {
+  // Echo of the command_id for correlation.
+  string command_id = 1;
+
+  Status status = 2;
+
+  // Optional human-readable detail for logs.
+  string detail = 3;
+
+  // Optional structured result for commands that return data
+  // (e.g. credential_upsert returns the new local cache size).
+  map<string, string> data = 4;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_OK = 1;
+  STATUS_ERROR = 2;
+  STATUS_UNSUPPORTED = 3;       // Plugin doesn't handle this command type.
+  STATUS_RETRY = 4;             // Transient failure; daemon should retry.
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Events (plugin → daemon via StreamEvents)
+// ─────────────────────────────────────────────────────────────────────
+
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_ACCESS_REQUEST = 1;   // A credential was presented; plugin doesn't know if it's valid.
+  EVENT_TYPE_ACCESS_RESULT = 2;    // The reader resolved access locally (e.g. Suprema firing its own relay).
+  EVENT_TYPE_HARDWARE_HEALTH = 3;  // Plugin-level health signals beyond the polled Healthcheck.
+}
+
+message Event {
+  // Plugin-generated monotonic id. The daemon uses gaps in this
+  // sequence to detect missed events after stream reconnects.
+  uint64 event_id = 1;
+
+  EventType type = 2;
+
+  google.protobuf.Timestamp occurred_at = 3;
+
+  oneof payload {
+    AccessRequestEvent access_request = 10;
+    AccessResultEvent access_result = 11;
+    HardwareHealthEvent hardware_health = 12;
+  }
+}
+
+message AccessRequestEvent {
+  string access_point_id = 1;
+  string method = 2;                  // String form of AuthMethod.
+  // Whichever evidence applies for the method; unset fields are absent.
+  string rfid_tag = 3;
+  bytes qr_payload = 4;
+  string plate_text = 5;
+  bytes signature = 6;
+}
+
+message AccessResultEvent {
+  string access_point_id = 1;
+  string credential_id = 2;           // Empty if anonymous / unknown.
+  string method = 3;
+  bool granted = 4;
+  string reason = 5;
+  bool relay_fired = 6;
+}
+
+message HardwareHealthEvent {
+  string component = 1;               // E.g. "reader", "relay", "mqtt_broker".
+  Health status = 2;
+  string detail = 3;
+}

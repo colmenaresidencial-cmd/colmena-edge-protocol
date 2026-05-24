@@ -1,0 +1,17 @@
+{
+  "protocolVersion": "0.1.0-alpha",
+  "eventId": "9b6dabd9-3cd6-4c8d-b1a4-26b25cee0c1f",
+  "eventType": "ACCESS_RESULT",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-05-24T15:32:18.412-06:00",
+  "payload": {
+    "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+    "credentialId": "1d8a6f0e-2b3c-4d5e-9a8b-7c6d5e4f3a2b",
+    "method": "HCE_PHONE",
+    "granted": true,
+    "decisionSource": "EDGE_LOCAL",
+    "reason": "OK",
+    "relayFired": true,
+    "openedAt": "2026-05-24T15:32:18.589-06:00"
+  }
+}

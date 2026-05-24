@@ -1,0 +1,17 @@
+{
+  "protocolVersion": "0.1.0-alpha",
+  "commandId": "c2a3f7e1-9d4b-4c5a-8e6f-1a2b3c4d5e6f",
+  "commandType": "OPEN_AP",
+  "issuedAt": "2026-05-24T15:32:17.802-06:00",
+  "expiresAt": "2026-05-24T15:32:27.802-06:00",
+  "payload": {
+    "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+    "requestedBy": {
+      "kind": "GUARD",
+      "userId": "44e1d3c2-b0a9-4f8e-9d7c-6b5a4e3d2c1b",
+      "displayName": "José Hernández — Caseta principal"
+    },
+    "ttlMs": 1000,
+    "reason": "Visitante manual: Uber Eats para Casa 12B"
+  }
+}

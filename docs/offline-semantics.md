@@ -1,0 +1,160 @@
+# Offline Semantics
+
+Access control systems are safety-critical. Their behavior during cloud or
+internet outages cannot be left to chance — every implementation of this
+protocol MUST honor the contract below.
+
+## 1. Failure-mode classification
+
+The edge bridge designs around five degradation states. Each state has a
+defined behavior that conforming implementations MUST exhibit.
+
+| State                  | Local power | Local LAN | Cloud reachable | Edge behavior                            |
+|------------------------|-------------|-----------|-----------------|------------------------------------------|
+| Healthy                | ✅          | ✅        | ✅              | Full functionality                       |
+| Internet outage        | ✅          | ✅        | ❌              | Local-first operation, buffer events     |
+| LAN partition          | ✅          | ❌        | ❌              | Read-only — gates still open on cached creds, no audit |
+| Power outage on UPS    | ✅ (UPS)   | depends   | depends         | Reduced power mode: same logic, no LED feedback |
+| Hard outage            | ❌          | ❌        | ❌              | Mechanical override only (out of scope of this protocol) |
+
+## 2. Local-first invariant
+
+> The edge bridge MUST be able to validate a known credential and fire a
+> relay without contacting the cloud.
+
+This is the single most important property. Every other rule serves it.
+
+**Implication for credential storage.** The edge MUST persist every
+`CREDENTIAL_UPSERT` it receives to non-volatile storage (the reference
+implementation uses SQLite). Credentials are valid until their `validUntil`
+timestamp regardless of cloud reachability.
+
+**Implication for relay firing.** Plugins driving relays MUST NOT depend on
+cloud round-trips. A plugin that requires an internet-hosted SaaS to fire
+its relay (some inferior IoT relays do this) is non-conformant.
+
+## 3. Time-to-live (TTL) discipline
+
+Credentials carry `validFrom` and `validUntil`. These act as a forced
+expiration even when the cloud cannot push a `CREDENTIAL_REVOKE`. The
+default TTL for active residents is 24 hours; the cloud refreshes them
+on schedule.
+
+```
+                cloud issues credential
+                      │
+                      ▼
+   ──────────────────[validFrom]────────[validUntil]──────────►
+                      │                       │
+                      │                       └─ edge stops honoring
+                      │                          this credential at this
+                      └─ edge starts             instant, regardless of
+                         honoring it             cloud reachability
+```
+
+If the cloud has been unreachable for `validUntil` to pass, the credential
+becomes invalid automatically. Operators get a warning in the admin SPA
+when any bridge has not synced in >24h.
+
+## 4. Event buffering and replay
+
+> When the cloud is unreachable, the edge MUST buffer `ACCESS_RESULT` and
+> `DEVICE_HEALTH` events locally and replay them in order once
+> connectivity returns.
+
+**Buffer storage.** Events are appended to a local SQLite table with their
+generated `eventId`. The reference implementation uses a single table with
+`(occurredAt, replayed)` index — replay is a streaming scan with batched
+HTTPS POSTs.
+
+**Idempotency.** The cloud MUST accept duplicate `eventId`s as no-ops.
+This makes the replay safe even if the edge crashes mid-flush.
+
+**Ordering.** Events are replayed in `occurredAt` order. The cloud MUST
+NOT depend on receipt-time order — operations that need causality (e.g.
+push notifications referencing an earlier event) MUST resolve causality
+on the cloud side from the `occurredAt` timestamps.
+
+**Backpressure.** If the buffer grows past a configured threshold (default:
+100k events, ~2 MB on disk), the edge MUST drop the OLDEST events and
+emit a `DEVICE_HEALTH` event with `buffer.dropped: <n>`. The cloud
+surfaces this in the admin SPA as a hard warning.
+
+## 5. Cloud-side decisions
+
+Some credentials cannot be resolved by the edge alone — typically guest
+QRs minted after the last sync. In this case the edge MUST emit an
+`ACCESS_REQUEST` and wait up to 5 seconds for an `ACCESS_DECISION`.
+
+> If no decision arrives within the timeout AND the credential is unknown
+> locally, the edge MUST fail-closed (deny). Fail-open is never acceptable.
+
+The 5-second deadline is a UX tradeoff: long enough for normal cloud
+round-trips; short enough that a resident at the gate doesn't lose
+patience and back out.
+
+If the cloud is fully unreachable, the edge SHOULD NOT emit
+`ACCESS_REQUEST` (it can't get an answer) — instead it fails-closed
+immediately with `reason: "UNKNOWN_CREDENTIAL"` and notes the cloud
+outage in the next `DEVICE_HEALTH` event.
+
+## 6. Guard override during outage
+
+> The caseta tablet's "Abrir pluma" button MUST work during a cloud outage
+> if the tablet and the edge bridge are on the same LAN.
+
+The cloud-mediated path:
+
+```
+tablet  ──HTTPS──►  cloud  ──SSE──►  edge  ──plugin──►  relay
+```
+
+becomes, during cloud outage, the local fallback path:
+
+```
+tablet  ──HTTP / mDNS──►  edge  ──plugin──►  relay
+```
+
+The edge bridge exposes a local HTTP endpoint (`http://edge.colmena.local:8080/open`)
+that the tablet falls back to. The endpoint requires the same bearer
+token as the cloud-mediated path; the bridge accepts it because the
+token was distributed during pairing and lives on the tablet's secure
+storage.
+
+This local fallback emits `ACCESS_RESULT` with
+`decisionSource: GUARD_OVERRIDE` so when the cloud reconnects the audit
+trail reflects what actually happened.
+
+## 7. Recovery behavior
+
+When the cloud becomes reachable again, the edge MUST:
+
+1. Send a `DEVICE_HEALTH` event reporting `lastCloudReachableAt`.
+2. Begin replay of buffered events, oldest first, in batches of up to 100.
+3. Resume the SSE command stream.
+4. Process any `CREDENTIAL_REVOKE` commands FIRST (before any other
+   commands buffered on the cloud side).
+
+The cloud, on its side, MUST:
+
+1. Accept the replay without de-duplicating beyond the standard
+   `eventId` idempotency.
+2. Drain any commands queued during the outage onto the SSE stream.
+3. NOT emit notifications for events that occurred more than 1 hour ago
+   (avoids spam after long outages — the admin SPA still shows them in
+   the access history, just without push).
+
+## 8. Implementation checklist
+
+Conforming implementations of either side of the protocol verify these
+properties against the test vectors in `/conformance/test-vectors/`:
+
+- [ ] Credential cached on `CREDENTIAL_UPSERT`, persists across daemon restart
+- [ ] Credential validated locally on next presentation
+- [ ] Cloud outage: cached credential continues to work
+- [ ] Cloud outage: unknown credential fails-closed (not fails-open)
+- [ ] Cloud outage: events buffered to SQLite, not dropped
+- [ ] Reconnect: events replayed in `occurredAt` order
+- [ ] Reconnect: revocations processed before upserts
+- [ ] `validUntil`: credential stops working at the deadline, no cloud round-trip needed
+- [ ] Local HTTP fallback for guard tablet: same token, same audit shape
