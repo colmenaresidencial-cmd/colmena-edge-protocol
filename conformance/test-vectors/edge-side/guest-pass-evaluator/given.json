@@ -11,6 +11,7 @@
     "syncedAt": "2026-12-02T18:00:00Z",
     "staleAfterSec": 86400,
     "frequentCooldownSec": 60,
+    "clockSkewToleranceSec": 300,
     "passes": [
       {
         "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",

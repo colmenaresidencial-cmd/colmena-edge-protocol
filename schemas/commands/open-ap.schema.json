@@ -13,7 +13,9 @@
     },
     "commandId": {
       "type": "string",
-      "format": "uuid"
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Opaque to the bridge (wire-protocol.md §3). The cloud uses a UUIDv4; an OPEN_AP the bridge dispatches to itself for a local guest-pass grant uses `local-<useId>` and never travels on the wire, but a relay plugin's acknowledgement derives its eventId from it (`local-<useId>-ack`)."
     },
     "commandType": {
       "type": "string",

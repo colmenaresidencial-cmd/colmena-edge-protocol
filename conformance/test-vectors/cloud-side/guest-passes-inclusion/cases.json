@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "Which passes the cloud lists in GET /v1/edge/guest-passes for a bridge (wire-protocol.md §7.3). Each candidate describes one guest at generatedAt = 2026-12-02T18:00:00Z; `included` says whether it appears in the list. qrFormat: SHORT (short code), LEGACY (signed token) or NONE (no current QR).",
+  "description": "Which passes the cloud lists in GET /v1/edge/guest-passes for a bridge (wire-protocol.md §7.3). Each candidate describes one guest at generatedAt = 2026-12-02T18:00:00Z; `included` says whether it appears in the list and, when it does, `validUntil` is the value listed. qrFormat: SHORT (short code), LEGACY (signed token) or NONE (no current QR). legacyAcceptUntil is the cloud's cutoff for legacy QRs (null: none configured).",
   "now": "2026-12-02T18:00:00Z",
   "cases": [
     {
@@ -14,10 +14,12 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2026-12-03T06:00:00Z"
       }
     },
     {
@@ -31,7 +33,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -48,7 +51,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -65,7 +69,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -82,10 +87,12 @@
         "validUntil": "2028-12-01T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2028-12-01T18:00:00Z"
       }
     },
     {
@@ -99,10 +106,12 @@
         "validUntil": "2028-12-01T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2028-12-01T18:00:00Z"
       }
     },
     {
@@ -116,10 +125,12 @@
         "validUntil": "2028-12-01T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2028-12-01T18:00:00Z"
       }
     },
     {
@@ -133,10 +144,12 @@
         "validUntil": "2028-12-01T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2028-12-01T18:00:00Z"
       }
     },
     {
@@ -150,7 +163,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -167,7 +181,8 @@
         "validUntil": "2028-12-01T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -184,7 +199,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -201,7 +217,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -218,7 +235,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -235,7 +253,8 @@
         "validUntil": "2026-12-02T18:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -252,7 +271,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "DENIED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -269,7 +289,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": true,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -286,7 +307,8 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": false
+        "sectorInBridgeCommunity": false,
+        "legacyAcceptUntil": null
       },
       "expected": {
         "included": false
@@ -294,7 +316,7 @@
     },
     {
       "name": "legacy-current-qr",
-      "description": "A legacy signed QR that is still the current QR is served by the hash of its raw string.",
+      "description": "A legacy signed QR that is still the current QR is served by the hash of its raw string. No legacy cutoff is configured, so its window is unchanged.",
       "candidate": {
         "kind": "ONE_TIME",
         "guestStatus": "ACTIVE",
@@ -303,10 +325,105 @@
         "validUntil": "2026-12-03T06:00:00Z",
         "inviterAccess": "ALLOWED",
         "inviterHasEntryWindow": false,
-        "sectorInBridgeCommunity": true
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
       },
       "expected": {
-        "included": true
+        "included": true,
+        "validUntil": "2026-12-03T06:00:00Z"
+      }
+    },
+    {
+      "name": "legacy-capped-by-cutoff",
+      "description": "Before the legacy cutoff, a legacy pass is listed with validUntil = min(validUntil, cutoff).",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2026-12-02T23:00:00Z"
+      },
+      "expected": {
+        "included": true,
+        "validUntil": "2026-12-02T23:00:00Z"
+      }
+    },
+    {
+      "name": "legacy-cutoff-after-window",
+      "description": "A cutoff later than the pass's own validUntil changes nothing.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2027-03-01T00:00:00Z"
+      },
+      "expected": {
+        "included": true,
+        "validUntil": "2026-12-03T06:00:00Z"
+      }
+    },
+    {
+      "name": "legacy-after-cutoff",
+      "description": "Past the legacy cutoff the cloud rejects legacy QRs online, so it does not list them either.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2026-12-01T00:00:00Z"
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "legacy-at-cutoff",
+      "description": "A cutoff equal to generatedAt has already passed (validUntil would not be later than generatedAt).",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2026-12-02T18:00:00Z"
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "short-ignores-legacy-cutoff",
+      "description": "The legacy cutoff never applies to a short code.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2026-12-01T00:00:00Z"
+      },
+      "expected": {
+        "included": true,
+        "validUntil": "2026-12-03T06:00:00Z"
       }
     }
   ]

@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "How the cloud ingests ACCESS_RESULT events of local guest-pass decisions on POST /v1/edge/events (wire-protocol.md §7.6). Each case gives the guest's state before the event, the event, and what the cloud MUST do. Every well-formed event is answered 202, applied or not.",
+  "description": "How the cloud ingests ACCESS_RESULT events of local guest-pass decisions on POST /v1/edge/events (wire-protocol.md §7.6). Each case gives the guest's state before the event, the event, and what the cloud MUST do. 202 is answered only after the event was applied (committed) or definitively ignored; a transient failure is answered 5xx (httpStatusClass) and leaves no trace. entryRecorded: the guest's entry and the code's use were recorded. auditFlags: flags on the audited access record (DUPLICATE_USE, ADMITTED_AFTER_REVOCATION, ADMITTED_AFTER_EXPIRY, CODE_NOT_CURRENT, OUT_OF_SCOPE); the names are illustrative, the distinctions are normative. notify: who is alerted (INVITER, COMMUNITY_ADMINS). guestStatusAfter: the guest's status after the event; includedInNextPull: whether the next GET /v1/edge/guest-passes lists the pass. given.codeHashIsCurrent says whether the event's codeHash is the hash of the guest's current code.",
   "cases": [
     {
       "name": "grant-records-entry",
@@ -9,6 +9,7 @@
         "guestKind": "ONE_TIME",
         "guestStatus": "ACTIVE",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -33,9 +34,50 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": true,
-        "auditDuplicateUse": false,
+        "auditFlags": [],
+        "notify": [],
         "openApSent": false,
+        "guestStatusAfter": "ARRIVED",
         "includedInNextPull": false
+      }
+    },
+    {
+      "name": "transient-failure-not-2xx",
+      "description": "The database fails before the transaction commits (lock timeout, unavailable). The cloud MUST answer 5xx, record nothing and not remember the eventId, so the bridge keeps the event and its pass use unacknowledged and retries; the retry is then applied like grant-records-entry.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": [],
+        "failure": "STORE_UNAVAILABLE_BEFORE_COMMIT"
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatusClass": "5xx",
+        "entryRecorded": false,
+        "eventIdRemembered": false,
+        "openApSent": false,
+        "guestStatusAfter": "ACTIVE",
+        "includedInNextPull": true
       }
     },
     {
@@ -45,6 +87,7 @@
         "guestKind": "ONE_TIME",
         "guestStatus": "ARRIVED",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": [
           "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f"
         ]
@@ -71,8 +114,10 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": false,
-        "auditDuplicateUse": false,
-        "openApSent": false
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ARRIVED"
       }
     },
     {
@@ -82,6 +127,7 @@
         "guestKind": "ONE_TIME",
         "guestStatus": "ARRIVED",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -106,8 +152,138 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": false,
-        "auditDuplicateUse": true,
-        "openApSent": false
+        "auditFlags": [
+          "DUPLICATE_USE"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ARRIVED"
+      }
+    },
+    {
+      "name": "cancelled-before-ingest",
+      "description": "The guest was cancelled while the bridge was offline, and the bridge admitted it within the freshness bound. The physical entry is recorded as an audited access event flagged ADMITTED_AFTER_REVOCATION; the guest stays CANCELLED (the pass is not revived or listed again); the inviter and the community's administrators are notified, even if occurredAt is more than 1 hour old.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "CANCELLED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditFlags": [
+          "ADMITTED_AFTER_REVOCATION"
+        ],
+        "notify": [
+          "INVITER",
+          "COMMUNITY_ADMINS"
+        ],
+        "openApSent": false,
+        "guestStatusAfter": "CANCELLED",
+        "includedInNextPull": false
+      }
+    },
+    {
+      "name": "expired-before-ingest",
+      "description": "The cloud had already expired the guest when the bridge's admission arrived (clock difference, or a late replay). The physical entry is recorded flagged ADMITTED_AFTER_EXPIRY; the guest stays EXPIRED; no notification is required.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "EXPIRED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditFlags": [
+          "ADMITTED_AFTER_EXPIRY"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "EXPIRED",
+        "includedInNextPull": false
+      }
+    },
+    {
+      "name": "code-not-current",
+      "description": "The event's codeHash is not the hash of the guest's current code (the code changed after the bridge's last sync). The entry is recorded as usual and flagged CODE_NOT_CURRENT (SHOULD).",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": false,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "8b9c0d1e-2f3a-4b4c-8d5e-6f7a8b9c0d1e",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": true,
+        "auditFlags": [
+          "CODE_NOT_CURRENT"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ARRIVED",
+        "includedInNextPull": false
       }
     },
     {
@@ -117,6 +293,7 @@
         "guestKind": "FREQUENT",
         "guestStatus": "EXITED",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -141,8 +318,10 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": true,
-        "auditDuplicateUse": false,
+        "auditFlags": [],
+        "notify": [],
         "openApSent": false,
+        "guestStatusAfter": "ARRIVED",
         "includedInNextPull": true
       }
     },
@@ -153,6 +332,7 @@
         "guestKind": "ONE_TIME",
         "guestStatus": "ARRIVED",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -177,17 +357,20 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": false,
-        "auditDuplicateUse": false,
-        "openApSent": false
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ARRIVED"
       }
     },
     {
       "name": "grant-relay-failed",
-      "description": "A grant whose relay did not fire is audited but records no entry, so the pass stays listed and the bridge drops its local use on the next pull: the guest can try again.",
+      "description": "A grant whose relay did not fire (reason PLUGIN_ERROR) is audited but records no entry, so the pass stays listed and the bridge drops its local use on the next pull: the guest can try again.",
       "given": {
         "guestKind": "ONE_TIME",
         "guestStatus": "ACTIVE",
         "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -202,7 +385,7 @@
           "method": "GUEST_QR",
           "granted": true,
           "decisionSource": "EDGE_LOCAL",
-          "reason": "OK",
+          "reason": "PLUGIN_ERROR",
           "relayFired": false,
           "openedAt": null,
           "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
@@ -212,18 +395,21 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": false,
-        "auditDuplicateUse": false,
+        "auditFlags": [],
+        "notify": [],
         "openApSent": false,
+        "guestStatusAfter": "ACTIVE",
         "includedInNextPull": true
       }
     },
     {
       "name": "guest-outside-bridge-community",
-      "description": "A bridge can only report entries of its own community. The event is acknowledged (so the bridge does not retry it forever) and audited, with no effect.",
+      "description": "A bridge can only report entries of its own community. The event is acknowledged (a definitive no-op, so the bridge does not retry it forever) and audited, with no effect.",
       "given": {
         "guestKind": "ONE_TIME",
         "guestStatus": "ACTIVE",
         "sectorInBridgeCommunity": false,
+        "codeHashIsCurrent": true,
         "alreadyIngestedEventIds": []
       },
       "input": {
@@ -248,8 +434,12 @@
       "expected": {
         "httpStatus": 202,
         "entryRecorded": false,
-        "auditDuplicateUse": false,
-        "openApSent": false
+        "auditFlags": [
+          "OUT_OF_SCOPE"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ACTIVE"
       }
     },
     {

@@ -57,13 +57,16 @@ every 30s.
 ### 2.1 Code readers (guest passes)
 
 A plugin for a QR / barcode reader (USB HID keyboard wedge, serial, …)
-reports each read as an `AccessRequestEvent` with `method = "GUEST_QR"`,
-`access_point_id` of the access point the reader is bound to in the bridge's
+reports each read to the daemon as an `AccessRequestEvent` with
+`method = "GUEST_QR"`, `access_point_id` of the access point the reader is
+bound to in the bridge's
 local configuration, and `qr_payload` = the decoded text as UTF-8 bytes,
 without the reader's terminator (Enter / CR / LF). The plugin does not
 normalize, validate or log the text: the daemon computes the `codeHash` and
-decides ([wire-protocol.md §7.5](wire-protocol.md#75-local-decision)). A
-plugin MUST NOT expose a read through any other channel.
+decides ([wire-protocol.md §7.5](wire-protocol.md#75-local-decision)). The
+plugin-level event stays on the bridge: the daemon never forwards a guest-pass
+read to the cloud as an `ACCESS_REQUEST`. A plugin MUST NOT expose a read
+through any other channel.
 
 ## 3. The five principles
 

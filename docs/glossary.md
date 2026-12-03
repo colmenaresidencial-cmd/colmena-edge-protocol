@@ -144,8 +144,16 @@ cannot let a queue of people in.
 
 `syncedAt` is the cloud time of the last pass list the bridge applied (or
 confirmed unchanged). Once `now - syncedAt > staleAfterSec` (default 24 h),
-or the bridge clock reads earlier than `syncedAt`, the bridge denies every
-guest pass until a sync succeeds.
+or the bridge clock reads more than `clockSkewToleranceSec` (default 5 min)
+earlier than `syncedAt`, the bridge denies every guest pass until a sync
+succeeds.
+
+### Pass use
+
+The bridge's durable record of one local guest-pass admission. It blocks a
+`ONE_TIME` replay and enforces anti-passback, and it is the outbox of the
+grant's `ACCESS_RESULT`: re-sent until the cloud acknowledges it, then pruned
+by a later successful pull.
 
 ### Decision source
 

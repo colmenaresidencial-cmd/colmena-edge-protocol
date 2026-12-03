@@ -15,7 +15,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 128,
-      "description": "Opaque to the bridge. The cloud uses a coalescing key (e.g. `gps:<bridgeId>:<time bucket>`) so a burst of changes enqueues one hint per bridge per bucket; the bridge MUST NOT assume it is a UUID."
+      "description": "Opaque to the bridge. The cloud uses a coalescing key (e.g. `gps:<bridgeId>:<time bucket>`) so a burst of changes enqueues one hint per bridge per bucket; the bridge MUST NOT assume it is a UUID. A time bucket is at most 2 s wide and taken from a clock read after the change committed, so the bridge's 2 s minimum debounce covers every change it coalesces (wire-protocol.md §3.6)."
     },
     "commandType": {
       "type": "string",

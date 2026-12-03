@@ -100,8 +100,10 @@ For implementations that claim guest-pass support
 | `test-vectors/common/guest-pass-code-hash.json` | both | Code normalization, format detection and `codeHash` |
 | `test-vectors/edge-side/guest-pass-evaluator/` | edge | Local decision order, reasons, events and side effects |
 | `test-vectors/edge-side/guest-passes-pull/` | edge | Applying `200`/`304`/error responses and pruning pass uses |
-| `test-vectors/cloud-side/guest-passes-inclusion/` | cloud | Which passes `GET /v1/edge/guest-passes` lists |
-| `test-vectors/cloud-side/guest-qr-access-result-ingest/` | cloud | Ingesting local decisions: dedupe, synchronous apply, no relay |
+| `test-vectors/edge-side/guest-pass-outbox/` | edge | Re-emitting unacknowledged grants from pass uses; backpressure never drops them |
+| `test-vectors/cloud-side/guest-passes-inclusion/` | cloud | Which passes `GET /v1/edge/guest-passes` lists, and the `validUntil` it lists |
+| `test-vectors/cloud-side/guest-passes-etag/` | cloud | Canonical pass order and when the `ETag` must (not) change |
+| `test-vectors/cloud-side/guest-qr-access-result-ingest/` | cloud | Ingesting local decisions: dedupe, synchronous apply, `202` only after commit, revoked/expired guests, no relay |
 
 The codes in these fixtures are made up for the tests; they are listed in
 `fixtureCodes` so a reader can follow which code maps to which hash.

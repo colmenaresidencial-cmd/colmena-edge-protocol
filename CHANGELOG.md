@@ -24,12 +24,20 @@ additive: 0.1.0-alpha peers keep working and simply do not use the feature.
   list changed (`wire-protocol.md` §3.6,
   `schemas/commands/guest-passes-sync.schema.json`).
 - `GET /v1/edge/guest-passes`: full-replace list of admissible passes with
-  `ETag` / `If-None-Match`, `X-Colmena-Generated-At`, freshness and
-  anti-passback parameters, and no personal data (`wire-protocol.md` §7.3,
-  `schemas/http/guest-passes-response.schema.json`).
-- Guest-pass code formats, normalization and `codeHash` (§7.2); bridge cache,
-  sync triggers and pass-use pruning (§7.4); local decision table (§7.5);
-  cloud ingest rules for local decisions (§7.6).
+  `ETag` / `If-None-Match` (canonical `codeHash` order),
+  `X-Colmena-Generated-At`, freshness, clock-skew and anti-passback
+  parameters, a legacy-QR cutoff, and no personal data (`wire-protocol.md`
+  §7.3, `schemas/http/guest-passes-response.schema.json`). `kind` is an open
+  string: bridges skip unknown kinds instead of rejecting the list.
+- Guest-pass code formats, normalization (non-ASCII input is malformed) and
+  `codeHash` (§7.2); bridge cache, sync triggers, pass-use pruning and pass
+  uses as the outbox of grant events (§7.4); local decision table with a
+  clock-skew tolerance, and relay-failure reporting (§7.5); cloud ingest
+  rules for local decisions: `202` only after commit, `5xx` on transient
+  failure, admissions of cancelled or expired guests (§7.6). A cloud serves
+  the pass list only if it implements that ingest (§7.3, §7.7).
+- Hint coalescing invariant: time buckets of at most 2 s taken after commit,
+  matched by a bridge debounce of at least 2 s (§3.6, §7.4).
 - `ACCESS_RESULT`: optional `codeHash` and `direction`; reasons
   `NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE`; local guest-pass
   decisions must carry `credentialId`, `codeHash` and `direction`.
@@ -40,15 +48,19 @@ additive: 0.1.0-alpha peers keep working and simply do not use the feature.
   then fail-closed (`offline-semantics.md` §5.1).
 - Plugin SDK guidance for code readers (`plugin-sdk.md` §2.1).
 - Conformance: table-vector format and guest-pass vectors (code hashing,
-  evaluator, pull handling, cloud inclusion, cloud ingest).
-- Glossary: guest pass, guest-pass reader, anti-passback, freshness.
+  evaluator, pull handling, pass-use outbox and backpressure, cloud
+  inclusion, `ETag`, cloud ingest).
+- Glossary: guest pass, guest-pass reader, anti-passback, freshness, pass use.
 
 ### Changed
 
 - `ACCESS_RESULT.eventId` is documented as an opaque idempotency key of up to
   128 characters: relay acknowledgements already use `<commandId>-ack`.
 - `commandId` is opaque to the bridge and is not always a UUID; unknown
-  command types are ignored.
+  command types are ignored. `open-ap.schema.json` no longer requires a UUID
+  `commandId`.
+- Buffer backpressure never drops granted local guest-pass events
+  (`offline-semantics.md` §4).
 
 ## [0.1.0-alpha] — 2026-05-24
 

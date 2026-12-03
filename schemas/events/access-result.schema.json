@@ -74,7 +74,7 @@
             "ANTI_PASSBACK",
             "CACHE_STALE"
           ],
-          "description": "NOT_YET_VALID, ANTI_PASSBACK and CACHE_STALE were added in 0.1.1-alpha for local guest-pass decisions (wire-protocol.md §7.5). Receivers MUST tolerate values they do not know."
+          "description": "NOT_YET_VALID, ANTI_PASSBACK and CACHE_STALE were added in 0.1.1-alpha for local guest-pass decisions (wire-protocol.md §7.5). A local guest-pass grant whose relay failed is reported with granted true, relayFired false and PLUGIN_ERROR. Receivers MUST tolerate values they do not know."
         },
         "relayFired": {
           "type": "boolean",
@@ -83,7 +83,7 @@
         "openedAt": {
           "type": ["string", "null"],
           "format": "date-time",
-          "description": "Time the relay actually fired (may differ from occurredAt for guard-mediated paths). Null if not granted."
+          "description": "Time the relay actually fired (may differ from occurredAt for guard-mediated paths). Null if not granted or if the relay did not fire. A guest-pass grant re-emitted from the bridge's pass-use outbox after a restart, with no recorded actuation, carries relayFired true and openedAt null (wire-protocol.md §7.4)."
         },
         "codeHash": {
           "type": ["string", "null"],

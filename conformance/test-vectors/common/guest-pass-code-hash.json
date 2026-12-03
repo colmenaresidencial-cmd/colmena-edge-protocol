@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "Normalization and hashing of a presented guest-pass code (wire-protocol.md §7.2). Both the cloud (when it builds the pass list) and the bridge (when a code is presented) MUST produce exactly these results. format: SHORT | GUARD_CODE | LEGACY | MALFORMED. codeHash is null whenever the input cannot match a pass at an unattended reader.",
+  "description": "Normalization and hashing of a presented guest-pass code (wire-protocol.md §7.2). A bridge MUST produce exactly these results for every case; the cloud's hash of a stored code MUST agree with every SHORT and LEGACY case (stored codes are always ASCII, so the non-ASCII cases only bind the bridge). format: SHORT | GUARD_CODE | LEGACY | MALFORMED. codeHash is null whenever the input cannot match a pass at an unattended reader.",
   "cases": [
     {
       "name": "short-canonical",
@@ -141,6 +141,36 @@
         "codeHash": "d1d2b02e9cf527b3a4941a27bfc25a298fa3371a4a64b3552629efea24bca26d"
       },
       "note": "Legacy tokens are base64url: upper-casing changes the hash, so it matches no pass."
+    },
+    {
+      "name": "malformed-non-ascii-nbsp-inside",
+      "input": "K7Q4\u00a09MZD3XWPT2HN",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "A no-break space (U+00A0) is not ASCII whitespace: any non-ASCII character makes the input malformed (rule 0), even though a Unicode-aware normalizer would strip it."
+    },
+    {
+      "name": "malformed-non-ascii-trailing-nbsp",
+      "input": "K7Q49MZD3XWPT2HN\u00a0",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "Only ASCII whitespace is trimmed; a trailing no-break space makes the input malformed."
+    },
+    {
+      "name": "malformed-non-ascii-dotless-i",
+      "input": "m3n8pq\u0131vy6cj5esa",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "A dotless i (U+0131) upper-cases to I under Unicode rules and would then read as 1; rule 0 rejects it before any case mapping."
     }
   ]
 }
