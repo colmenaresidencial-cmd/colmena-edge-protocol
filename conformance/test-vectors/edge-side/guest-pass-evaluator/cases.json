@@ -1,0 +1,851 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Local guest-pass decisions at an unattended ENTRY reader (wire-protocol.md §7.5). Each case starts from given.json, replaces the guestPassCache keys listed in givenOverrides, presents qrPayload at `now`, and checks the decision, the emitted events (structural match: eventId, occurredAt and openedAt are ignored) and the side effects. On GRANT the bridge inserts a pass use, dispatches a local OPEN_AP whose commandId is `local-<useId>`, and the ACCESS_RESULT's eventId equals that useId. relayFired mirrors the actuation (given.relayOutcome is FIRED). `useId: null` in a fixture means any value.",
+  "cases": [
+    {
+      "name": "one-time-grant",
+      "description": "A cached ONE_TIME pass inside its window opens the gate once.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HN"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "one-time-grant-typed-variant",
+      "description": "Normalization makes a lower-case dashed rendering of the same code match.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "k7q4-9mzd-3xwp-t2hn"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "one-time-replay-denied",
+      "description": "A second presentation of a ONE_TIME pass already admitted on this bridge is denied: no 'open anyway' at an unattended reader.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00Z",
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HN"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "ALREADY_USED",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "ALREADY_USED",
+              "relayFired": false,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "one-time-replay-denied-after-upload",
+      "description": "The local use still blocks a replay after its ACCESS_RESULT was acknowledged, until a later pull prunes it.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00Z",
+              "uploadedAt": "2026-12-02T18:40:01Z"
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HN"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "ALREADY_USED",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "ALREADY_USED",
+              "relayFired": false,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "frequent-grant",
+      "description": "A FREQUENT pass with no recent local use opens.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "frequent-anti-passback",
+      "description": "A FREQUENT pass presented again 30 s after its last admission is denied.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:44:30Z",
+              "uploadedAt": "2026-12-02T18:44:31Z"
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "ANTI_PASSBACK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "ANTI_PASSBACK",
+              "relayFired": false,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "frequent-after-cooldown",
+      "description": "Exactly frequentCooldownSec after the last admission the pass opens again (the window is `occurredAt > now - cooldown`).",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:44:00Z",
+              "uploadedAt": "2026-12-02T18:44:01Z"
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "frequent-cooldown-zero",
+      "description": "frequentCooldownSec = 0 disables anti-passback.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "frequentCooldownSec": 0,
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:44:59Z",
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "not-yet-valid",
+      "description": "A pass before its validFrom is denied.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "M3N8PQ1VY6CJ5ESA"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "NOT_YET_VALID",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "NOT_YET_VALID",
+              "relayFired": false,
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "valid-from-inclusive",
+      "description": "validFrom is inclusive.",
+      "now": "2026-12-05T15:00:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "syncedAt": "2026-12-05T14:59:00Z"
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "M3N8PQ1VY6CJ5ESA"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "expired",
+      "description": "A pass at or past its validUntil is denied (validUntil is exclusive), even though the cache still lists it.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "Q8W2E5R7T9Y3H6JK"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "EXPIRED",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "EXPIRED",
+              "relayFired": false,
+              "codeHash": "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "valid-until-exclusive",
+      "description": "validUntil itself is already outside the window.",
+      "now": "2026-12-02T18:30:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "Q8W2E5R7T9Y3H6JK"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "EXPIRED",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "EXPIRED",
+              "relayFired": false,
+              "codeHash": "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "legacy-qr-by-hash",
+      "description": "A legacy signed QR that is still the guest's current QR matches by hash; the bridge needs no signing key.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "eyJ2IjoxfQ.c2lnbmF0dXJl\r\n"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "unknown-code",
+      "description": "A well-formed code that matches no cached pass is denied with no ACCESS_RESULT (no oracle, no event per guess); only the counter moves.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "Z9Z9Z9Z9Z9Z9Z9Z9"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "UNKNOWN_CREDENTIAL",
+        "events": [],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 1
+        }
+      }
+    },
+    {
+      "name": "guard-code-rejected",
+      "description": "The 8-symbol guard code is never accepted at an unattended reader.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q4-9MZD"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "UNKNOWN_CREDENTIAL",
+        "events": [],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 1
+        }
+      }
+    },
+    {
+      "name": "malformed-code",
+      "description": "A code with a symbol outside the alphabet is denied with no event.",
+      "now": "2026-12-02T18:45:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HU"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "UNKNOWN_CREDENTIAL",
+        "events": [],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 1
+        }
+      }
+    },
+    {
+      "name": "stale-cache",
+      "description": "One second past staleAfterSec the bridge fails closed for every pass.",
+      "now": "2026-12-03T18:00:01Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "CACHE_STALE",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "CACHE_STALE",
+              "relayFired": false,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "stale-boundary",
+      "description": "Exactly staleAfterSec after syncedAt the cache is still fresh (`now - syncedAt > staleAfterSec` is stale).",
+      "now": "2026-12-03T18:00:00Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "clock-before-sync",
+      "description": "A bridge clock earlier than syncedAt (no RTC, clock not yet set) fails closed.",
+      "now": "2026-12-02T17:59:59Z",
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "CACHE_STALE",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "CACHE_STALE",
+              "relayFired": false,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "never-synced",
+      "description": "A bridge that never applied a list denies everything; nothing matches, so no event.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "syncedAt": null,
+          "passes": []
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HN"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "CACHE_STALE",
+        "events": [],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 1
+        }
+      }
+    },
+    {
+      "name": "stale-wins-over-replay",
+      "description": "Freshness is checked before use rules.",
+      "now": "2026-12-03T18:00:01Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-03T17:59:50Z",
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "7TQ2X9HB4MRW0ZKD"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "CACHE_STALE",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "CACHE_STALE",
+              "relayFired": false,
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "expired-wins-over-replay",
+      "description": "The window is checked before use rules.",
+      "now": "2026-12-02T18:45:00Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": null,
+              "codeHash": "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde",
+              "guestId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:20:00Z",
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+        "method": "GUEST_QR",
+        "qrPayload": "Q8W2E5R7T9Y3H6JK"
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "EXPIRED",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+              "method": "GUEST_QR",
+              "granted": false,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "EXPIRED",
+              "relayFired": false,
+              "codeHash": "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde",
+              "direction": "ENTRY"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": false,
+          "localOpenDispatched": false,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    }
+  ]
+}

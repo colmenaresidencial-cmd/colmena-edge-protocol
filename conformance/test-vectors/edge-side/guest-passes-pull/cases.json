@@ -1,0 +1,450 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "How a bridge applies GET /v1/edge/guest-passes responses (wire-protocol.md §7.3–7.4). Each case starts from given.json (with givenOverrides), issues the request at pullStartedAt, receives `response`, and checks the cache afterwards. guestPassCache UNCHANGED means passes, syncedAt, etag and parameters are all as before. passCodeHashes lists the cached passes' codeHash in any order. ETag values are opaque; the fixtures use short placeholders.",
+  "cases": [
+    {
+      "name": "full-replace",
+      "description": "A 200 replaces the cache with exactly the listed passes (A disappears: it is no longer admissible) and stores generatedAt as syncedAt, plus the ETag.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            },
+            {
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "kind": "ONE_TIME",
+              "validFrom": "2026-12-05T15:00:00Z",
+              "validUntil": "2026-12-05T23:59:59Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901"
+          ]
+        }
+      }
+    },
+    {
+      "name": "304-refreshes-freshness",
+      "description": "A 304 keeps the passes and moves syncedAt to X-Colmena-Generated-At, so an unchanged list never goes stale while the cloud is reachable.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "headers": {
+          "ETag": "\"e1\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": null
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e1\"",
+          "passCodeHashes": [
+            "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ]
+        }
+      }
+    },
+    {
+      "name": "304-without-generated-at",
+      "description": "A 304 without a parseable X-Colmena-Generated-At does not refresh freshness.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "headers": {
+          "ETag": "\"e1\""
+        },
+        "body": null
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "older-list-discarded",
+      "description": "A 200 whose generatedAt is not later than the stored syncedAt is discarded.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T17:59:59Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T17:59:59Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "malformed-list-rejected",
+      "description": "One malformed pass rejects the whole response; the cache is never partially applied.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            },
+            {
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "codeHash": "NOT-A-HASH",
+              "kind": "ONE_TIME",
+              "validFrom": "2026-12-05T15:00:00Z",
+              "validUntil": "2026-12-05T23:59:59Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "duplicate-code-hash-rejected",
+      "description": "A codeHash listed twice is a malformed response.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            },
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "unknown-kind-skipped",
+      "description": "A pass of an unknown kind is skipped (never admitted); the rest of the list applies.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            },
+            {
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "kind": "SEASONAL",
+              "validFrom": "2026-12-05T15:00:00Z",
+              "validUntil": "2026-12-05T23:59:59Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ]
+        }
+      }
+    },
+    {
+      "name": "status-401-keeps-cache",
+      "description": "HTTP 401 (bad or missing bearer): the cache and syncedAt stay as they are and the cache ages toward staleAfterSec.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {},
+        "body": null
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "status-404-keeps-cache",
+      "description": "HTTP 404 (the cloud does not serve guest passes to this bridge (feature off or older cloud)): the cache and syncedAt stay as they are and the cache ages toward staleAfterSec.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {},
+        "body": null
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "status-503-keeps-cache",
+      "description": "HTTP 503 (transient cloud error): the cache and syncedAt stay as they are and the cache ages toward staleAfterSec.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {},
+        "body": null
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "prune-acknowledged-uses",
+      "description": "After a successful pull (200 applied or 304) the bridge prunes the uses the cloud had already acknowledged before the pull started: every acknowledged ONE_TIME use, and acknowledged FREQUENT uses older than the cooldown. Unacknowledged uses, and uses acknowledged after the pull started, are kept.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:05:00Z",
+              "uploadedAt": "2026-12-02T18:05:01Z"
+            },
+            {
+              "useId": "u2",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:09:00Z",
+              "uploadedAt": null
+            },
+            {
+              "useId": "u3",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:09:58Z",
+              "uploadedAt": "2026-12-02T18:10:00.100Z"
+            },
+            {
+              "useId": "u4",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:08:00Z",
+              "uploadedAt": "2026-12-02T18:08:01Z"
+            },
+            {
+              "useId": "u5",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:09:30Z",
+              "uploadedAt": "2026-12-02T18:09:31Z"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "headers": {
+          "ETag": "\"e1\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": null
+      },
+      "expected": {
+        "applied": true,
+        "passUsesKept": [
+          "u2",
+          "u3",
+          "u5"
+        ],
+        "passUsesPruned": [
+          "u1",
+          "u4"
+        ]
+      }
+    }
+  ]
+}

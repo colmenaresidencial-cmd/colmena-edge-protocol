@@ -10,7 +10,7 @@ cloud doesn't care whether the gate motor is a Came G2080, a Faac 615, or a
 sliding door at the back of a warehouse, and the plugin doesn't care whether
 the cloud-side database is in Postgres, in DynamoDB, or anywhere else.
 
-> **Status:** v0.1.0-alpha. The protocol is **not yet stable**. Breaking
+> **Status:** v0.1.1-alpha. The protocol is **not yet stable**. Breaking
 > changes will happen until v1.0.0. Until then we will tag every
 > backwards-incompatible release as a new minor `0.x.0`.
 
@@ -69,6 +69,8 @@ docs/
 schemas/
   events/                JSON Schema for every message edge → cloud.
   commands/              JSON Schema for every message cloud → edge.
+  http/                  JSON Schema for bodies of the bridge pull
+                         endpoints (e.g. GET /v1/edge/guest-passes).
   proto/plugin.proto     gRPC contract for the plugin SDK.
 
 examples/

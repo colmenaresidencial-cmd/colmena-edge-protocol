@@ -98,6 +98,44 @@ If the cloud is fully unreachable, the edge SHOULD NOT emit
 immediately with `reason: "UNKNOWN_CREDENTIAL"` and notes the cloud
 outage in the next `DEVICE_HEALTH` event.
 
+Guest-pass readers are the exception: they never emit `ACCESS_REQUEST`.
+The bridge holds the full list of admissible passes and decides locally,
+online or not (§5.1 below, and [wire-protocol.md §7](wire-protocol.md#7-guest-passes-011-alpha)).
+
+### 5.1 Guest passes at unattended readers (0.1.1-alpha)
+
+A guest-pass reader (a totem at an ENTRY access point) has nobody watching
+it, so two rules differ from the rest of this document.
+
+**Bounded freshness, then fail-closed.** The bridge cannot learn about a
+cancelled pass while it is offline. It therefore trusts its pass list for
+at most `staleAfterSec` (default 24 h) after its last successful sync, and
+denies every guest pass after that (`reason: "CACHE_STALE"`). It also denies
+every guest pass when its clock reads earlier than the last sync (a CM4-class
+board without an RTC boots with a wrong clock). This is a deliberate
+exception to "operations must not fail closed": the operations that must
+keep working (resident credentials, the guard's open button) are unaffected,
+and the guest can still be admitted by a guard.
+
+**Single use is enforced locally.** A `ONE_TIME` pass opens once per bridge
+and a replay is denied (`ALREADY_USED`); a `FREQUENT` pass is subject to an
+anti-passback window. Each admission is written to durable storage before
+the relay fires, so a power cut right after a grant cannot re-enable the
+code.
+
+**Residual risk, bounded and audited.** With the cloud reachable, a
+`ONE_TIME` pass spent at one bridge disappears from the others within
+seconds. Without it, two bridges of the same community could each admit the
+same `ONE_TIME` pass once; the cloud records the earliest entry and audits
+the other as a duplicate use when the events replay.
+
+| Situation | Guest-pass reader |
+|---|---|
+| Cloud reachable | Local decision; cancellations reach the bridge in seconds |
+| Cloud unreachable, cache younger than `staleAfterSec` | Local decision on the cached list; events buffered |
+| Cloud unreachable longer than `staleAfterSec` | Denies every guest pass |
+| Bridge never synced, or clock earlier than last sync | Denies every guest pass |
+
 ## 6. Guard override during outage
 
 > The caseta tablet's "Abrir pluma" button MUST work during a cloud outage
@@ -158,3 +196,7 @@ properties against the test vectors in `/conformance/test-vectors/`:
 - [ ] Reconnect: revocations processed before upserts
 - [ ] `validUntil`: credential stops working at the deadline, no cloud round-trip needed
 - [ ] Local HTTP fallback for guard tablet: same token, same audit shape
+- [ ] Guest passes (if supported): decided locally, never via `ACCESS_REQUEST`
+- [ ] Guest passes: every pass denied once the cache is older than `staleAfterSec`, or the clock reads earlier than the last sync
+- [ ] Guest passes: a `ONE_TIME` pass admitted once per bridge; the admission survives a power cut
+- [ ] Guest passes: a code matching no cached pass emits no event and is only counted

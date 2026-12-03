@@ -13,6 +13,43 @@ and the protocol adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1-alpha] — 2026-12-02
+
+Guest passes decided offline at unattended entry readers. Every change is
+additive: 0.1.0-alpha peers keep working and simply do not use the feature.
+
+### Added
+
+- `GUEST_PASSES_SYNC` command: a data-less hint that the bridge's guest-pass
+  list changed (`wire-protocol.md` §3.6,
+  `schemas/commands/guest-passes-sync.schema.json`).
+- `GET /v1/edge/guest-passes`: full-replace list of admissible passes with
+  `ETag` / `If-None-Match`, `X-Colmena-Generated-At`, freshness and
+  anti-passback parameters, and no personal data (`wire-protocol.md` §7.3,
+  `schemas/http/guest-passes-response.schema.json`).
+- Guest-pass code formats, normalization and `codeHash` (§7.2); bridge cache,
+  sync triggers and pass-use pruning (§7.4); local decision table (§7.5);
+  cloud ingest rules for local decisions (§7.6).
+- `ACCESS_RESULT`: optional `codeHash` and `direction`; reasons
+  `NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE`; local guest-pass
+  decisions must carry `credentialId`, `codeHash` and `direction`.
+- `DEVICE_HEALTH`: optional `guestPassesSyncedAt`, `guestPassCount`,
+  `pendingPassUses` and `unknownCodeCount`; first schema for the payload
+  (`schemas/events/device-health.schema.json`).
+- Offline semantics for unattended guest-pass readers: bounded freshness,
+  then fail-closed (`offline-semantics.md` §5.1).
+- Plugin SDK guidance for code readers (`plugin-sdk.md` §2.1).
+- Conformance: table-vector format and guest-pass vectors (code hashing,
+  evaluator, pull handling, cloud inclusion, cloud ingest).
+- Glossary: guest pass, guest-pass reader, anti-passback, freshness.
+
+### Changed
+
+- `ACCESS_RESULT.eventId` is documented as an opaque idempotency key of up to
+  128 characters: relay acknowledgements already use `<commandId>-ack`.
+- `commandId` is opaque to the bridge and is not always a UUID; unknown
+  command types are ignored.
+
 ## [0.1.0-alpha] — 2026-05-24
 
 ### Added
@@ -33,5 +70,6 @@ This release is an _alpha_. The wire formats and plugin SDK methods are
 likely to change as we exercise them with the reference implementation. Do
 not build production hardware against this version — wait for `0.1.0`.
 
-[Unreleased]: https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/compare/v0.1.0-alpha...HEAD
+[Unreleased]: https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/compare/v0.1.1-alpha...HEAD
+[0.1.1-alpha]: https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/compare/v0.1.0-alpha...v0.1.1-alpha
 [0.1.0-alpha]: https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/releases/tag/v0.1.0-alpha

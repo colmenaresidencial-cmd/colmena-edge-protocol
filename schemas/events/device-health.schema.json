@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/device-health.schema.json",
+  "title": "DEVICE_HEALTH event",
+  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha. Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
+  "type": "object",
+  "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "eventType": {
+      "type": "string",
+      "const": "DEVICE_HEALTH"
+    },
+    "edgeBridgeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["ONLINE", "DEGRADED", "OFFLINE"]
+        },
+        "protocolVersion": {
+          "type": "string"
+        },
+        "uptimeSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pendingBufferedEvents": {
+          "type": "integer",
+          "minimum": -1,
+          "description": "Events waiting in the local buffer. -1 means unknown."
+        },
+        "localIp": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "guestPassesSyncedAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Added in 0.1.1-alpha. The syncedAt of the guest-pass cache (the generatedAt of the last applied list, or later when a 304 refreshed it). Null: never synced. Absent: the bridge does not implement guest-pass sync."
+        },
+        "guestPassCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Added in 0.1.1-alpha. Passes in the local cache."
+        },
+        "pendingPassUses": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Added in 0.1.1-alpha. Local admissions whose ACCESS_RESULT the cloud has not acknowledged yet."
+        },
+        "unknownCodeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Added in 0.1.1-alpha. Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when uptimeSeconds drops."
+        }
+      }
+    }
+  }
+}

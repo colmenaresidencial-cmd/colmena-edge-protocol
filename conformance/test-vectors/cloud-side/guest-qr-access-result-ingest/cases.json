@@ -1,0 +1,286 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "How the cloud ingests ACCESS_RESULT events of local guest-pass decisions on POST /v1/edge/events (wire-protocol.md §7.6). Each case gives the guest's state before the event, the event, and what the cloud MUST do. Every well-formed event is answered 202, applied or not.",
+  "cases": [
+    {
+      "name": "grant-records-entry",
+      "description": "A local grant whose relay fired records the guest's entry and the code's use in the same transaction that answers 2xx, so the very next pull no longer lists a ONE_TIME pass. The cloud never sends an OPEN_AP for it: the relay already fired.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": true,
+        "auditDuplicateUse": false,
+        "openApSent": false,
+        "includedInNextPull": false
+      }
+    },
+    {
+      "name": "duplicate-event-id",
+      "description": "A replayed eventId is a silent no-op.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": [
+          "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f"
+        ]
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditDuplicateUse": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "already-inside-duplicate-use",
+      "description": "The guest already entered elsewhere (another bridge offline, or the caseta online). The entry happened and is not rejected: it is audited as a duplicate use and the earliest occurredAt wins.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditDuplicateUse": true,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "frequent-reentry",
+      "description": "A FREQUENT guest that had left is recorded as entering again.",
+      "given": {
+        "guestKind": "FREQUENT",
+        "guestStatus": "EXITED",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": true,
+        "auditDuplicateUse": false,
+        "openApSent": false,
+        "includedInNextPull": true
+      }
+    },
+    {
+      "name": "denial-is-audit-only",
+      "description": "A local denial changes no guest state.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": false,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "ALREADY_USED",
+          "relayFired": false,
+          "openedAt": null,
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditDuplicateUse": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "grant-relay-failed",
+      "description": "A grant whose relay did not fire is audited but records no entry, so the pass stays listed and the bridge drops its local use on the next pull: the guest can try again.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "3d4e5f6a-7b8c-4d9e-8f0a-1b2c3d4e5f6a",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": false,
+          "openedAt": null,
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditDuplicateUse": false,
+        "openApSent": false,
+        "includedInNextPull": true
+      }
+    },
+    {
+      "name": "guest-outside-bridge-community",
+      "description": "A bridge can only report entries of its own community. The event is acknowledged (so the bridge does not retry it forever) and audited, with no effect.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": false,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "auditDuplicateUse": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "local-open-relay-ack",
+      "description": "The relay plugin's acknowledgement of a bridge-local open (eventId `local-<useId>-ack`) is not a guard override: the cloud MUST NOT record it as a manual open. It MAY use it for relay health.",
+      "given": {
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "local-0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f-ack",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T18:45:00.120Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": null,
+          "method": "GUARD_TAP",
+          "granted": true,
+          "decisionSource": "GUARD_OVERRIDE",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T18:45:00.188Z"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "guardOverrideRecorded": false,
+        "openApSent": false
+      }
+    }
+  ]
+}

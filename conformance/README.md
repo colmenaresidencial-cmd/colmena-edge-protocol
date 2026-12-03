@@ -65,6 +65,47 @@ optionally with `"matchMode": "structural"` to ignore time-bound fields
 the test runner inspects after the scenario (e.g. relay fired, credential
 cache size changed).
 
+## Table vectors
+
+When many scenarios share one starting state, a folder may hold a single
+`given.json` plus a `cases.json` instead of one folder per scenario:
+
+```json
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "what the table verifies and how to read it",
+  "cases": [
+    {
+      "name": "kebab-case-id",
+      "description": "the property this case locks in",
+      "givenOverrides": { "…": "keys of given.json replaced for this case" },
+      "…": "inputs (now, presentation, request/response, event…)",
+      "expected": { "…": "decision, events, side effects" }
+    }
+  ]
+}
+```
+
+Each table's `description` states its exact inputs and expectations. Pure
+functions shared by both sides (e.g. code hashing) live in `common/` as a
+`cases` table with no `given.json`.
+
+## Guest-pass vectors (0.1.1-alpha)
+
+For implementations that claim guest-pass support
+([wire-protocol.md §7](../docs/wire-protocol.md#7-guest-passes-011-alpha)):
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/common/guest-pass-code-hash.json` | both | Code normalization, format detection and `codeHash` |
+| `test-vectors/edge-side/guest-pass-evaluator/` | edge | Local decision order, reasons, events and side effects |
+| `test-vectors/edge-side/guest-passes-pull/` | edge | Applying `200`/`304`/error responses and pruning pass uses |
+| `test-vectors/cloud-side/guest-passes-inclusion/` | cloud | Which passes `GET /v1/edge/guest-passes` lists |
+| `test-vectors/cloud-side/guest-qr-access-result-ingest/` | cloud | Ingesting local decisions: dedupe, synchronous apply, no relay |
+
+The codes in these fixtures are made up for the tests; they are listed in
+`fixtureCodes` so a reader can follow which code maps to which hash.
+
 ## Running
 
 The reference runner lives in the `colmena-edge` repository. From there:

@@ -14,8 +14,9 @@
     },
     "eventId": {
       "type": "string",
-      "format": "uuid",
-      "description": "Edge-generated UUIDv4. Cloud MUST accept duplicates as no-ops (idempotency)."
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Idempotency key: the cloud MUST accept duplicates as no-ops. A UUIDv4 for every event the bridge decides itself (for a local guest-pass decision it is the bridge's useId). A relay plugin's acknowledgement of an OPEN_AP derives it from the command id as `<commandId>-ack` so it stays stable across buffer replays; the acknowledgement of a bridge-local open is therefore `local-<useId>-ack` (wire-protocol.md §7.6)."
     },
     "eventType": {
       "type": "string",
@@ -43,7 +44,7 @@
         "credentialId": {
           "type": ["string", "null"],
           "format": "uuid",
-          "description": "Null when the credential was unknown/anonymous (e.g. unauthorized read)."
+          "description": "Null when the credential was unknown/anonymous (e.g. unauthorized read). For a local guest-pass decision (method GUEST_QR, decisionSource EDGE_LOCAL) it is the pass's guestId."
         },
         "method": {
           "type": "string",
@@ -68,8 +69,12 @@
             "ALREADY_USED",
             "SIGNATURE_INVALID",
             "PLUGIN_ERROR",
-            "TIMEOUT"
-          ]
+            "TIMEOUT",
+            "NOT_YET_VALID",
+            "ANTI_PASSBACK",
+            "CACHE_STALE"
+          ],
+          "description": "NOT_YET_VALID, ANTI_PASSBACK and CACHE_STALE were added in 0.1.1-alpha for local guest-pass decisions (wire-protocol.md §7.5). Receivers MUST tolerate values they do not know."
         },
         "relayFired": {
           "type": "boolean",
@@ -79,8 +84,46 @@
           "type": ["string", "null"],
           "format": "date-time",
           "description": "Time the relay actually fired (may differ from occurredAt for guard-mediated paths). Null if not granted."
+        },
+        "codeHash": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Added in 0.1.1-alpha. Lowercase hex SHA-256 of the presented guest-pass code, computed as in wire-protocol.md §7.2. Never the code itself. Present on every local guest-pass decision; absent or null otherwise."
+        },
+        "direction": {
+          "type": ["string", "null"],
+          "enum": ["ENTRY", "EXIT", null],
+          "description": "Added in 0.1.1-alpha. Which way the presentation was for, as the bridge's local config binds the reader. A guest-pass reader is ENTRY-only in 0.1.x. Absent or null when the bridge does not know."
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "description": "A local guest-pass decision (method GUEST_QR, decisionSource EDGE_LOCAL) always names the guest, the code hash and the direction.",
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "method": { "const": "GUEST_QR" },
+              "decisionSource": { "const": "EDGE_LOCAL" }
+            },
+            "required": ["method", "decisionSource"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["credentialId", "codeHash", "direction"],
+            "properties": {
+              "credentialId": { "type": "string" },
+              "codeHash": { "type": "string" },
+              "direction": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

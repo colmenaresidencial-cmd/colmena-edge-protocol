@@ -1,0 +1,8 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "gps:8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa:898117200",
+  "commandType": "GUEST_PASSES_SYNC",
+  "issuedAt": "2026-12-02T18:00:00.214Z",
+  "expiresAt": "2026-12-02T18:02:00.214Z",
+  "payload": {}
+}

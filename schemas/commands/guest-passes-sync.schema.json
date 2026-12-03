@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/guest-passes-sync.schema.json",
+  "title": "GUEST_PASSES_SYNC command",
+  "description": "Cloud → Edge hint that the bridge's guest-pass list changed. It carries no pass data: the bridge reacts by pulling GET /v1/edge/guest-passes (wire-protocol.md §7.3). Losing a hint is harmless because the bridge also pulls on reconnect and periodically. Added in 0.1.1-alpha; a bridge that does not implement guest-pass sync ignores it like any unknown command.",
+  "type": "object",
+  "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Opaque to the bridge. The cloud uses a coalescing key (e.g. `gps:<bridgeId>:<time bucket>`) so a burst of changes enqueues one hint per bridge per bucket; the bridge MUST NOT assume it is a UUID."
+    },
+    "commandType": {
+      "type": "string",
+      "const": "GUEST_PASSES_SYNC"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Optional. The cloud stops delivering the hint after this instant (it is pointless once the periodic pull has run). A bridge MAY drop a hint received past it."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Reserved. Producers send `{}` in 0.1.x; receivers MUST ignore any members."
+    }
+  }
+}

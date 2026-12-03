@@ -1,0 +1,313 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Which passes the cloud lists in GET /v1/edge/guest-passes for a bridge (wire-protocol.md §7.3). Each candidate describes one guest at generatedAt = 2026-12-02T18:00:00Z; `included` says whether it appears in the list. qrFormat: SHORT (short code), LEGACY (signed token) or NONE (no current QR).",
+  "now": "2026-12-02T18:00:00Z",
+  "cases": [
+    {
+      "name": "one-time-active",
+      "description": "A ONE_TIME guest that can still enter.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "name": "one-time-arrived",
+      "description": "A ONE_TIME guest already inside (its one entry is spent).",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "one-time-exited",
+      "description": "A ONE_TIME guest that already came and left.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "EXITED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "one-time-used",
+      "description": "A ONE_TIME invitation already spent.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "USED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "frequent-active",
+      "description": "A FREQUENT guest before the first visit.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "name": "frequent-arrived",
+      "description": "A FREQUENT guest recorded inside may still enter: exits are not always recorded, and anti-passback limits replays.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "name": "frequent-exited",
+      "description": "A FREQUENT guest that left.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "EXITED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "name": "frequent-closed-no-exit",
+      "description": "A FREQUENT guest closed overnight without a recorded exit.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "CLOSED_NO_EXIT",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "name": "cancelled",
+      "description": "A cancelled guest (by the resident, or because the inviter left the casa).",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "CANCELLED",
+        "qrStatus": "CANCELLED",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "frequent-cancelled",
+      "description": "A cancelled FREQUENT guest.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "CANCELLED",
+        "qrStatus": "CANCELLED",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "expired-guest",
+      "description": "An expired guest.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "EXPIRED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "qr-not-active",
+      "description": "The current QR is no longer ACTIVE.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "EXPIRED",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "no-current-qr",
+      "description": "A guest whose pass was never issued has no code to hash.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "NONE",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "valid-until-now",
+      "description": "validUntil must be strictly later than generatedAt.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-02T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "inviter-not-allowed",
+      "description": "The inviter is not currently allowed to have guests admitted.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "DENIED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "inviter-with-entry-window",
+      "description": "The inviter's guests are limited to a schedule: the reader does not enforce schedules in 0.1.x, so those passes are left to an attended (online) check.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": true,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "other-community",
+      "description": "Passes of sectors outside the bridge's community are never served to it.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": false
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "name": "legacy-current-qr",
+      "description": "A legacy signed QR that is still the current QR is served by the hash of its raw string.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true
+      },
+      "expected": {
+        "included": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/http/guest-passes-response.schema.json",
+  "title": "GET /v1/edge/guest-passes — 200 response body",
+  "description": "The complete list of guest passes the calling bridge may admit locally. The bridge replaces its cache with exactly this list (no deltas, no tombstones): a pass that is absent is no longer admissible. No personal data: no names, phone numbers, plates or codes, only code hashes. Added in 0.1.1-alpha. See wire-protocol.md §7.",
+  "type": "object",
+  "required": ["protocolVersion", "generatedAt", "staleAfterSec", "frequentCooldownSec", "passes"],
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Cloud clock when the list was read (one consistent read). The bridge's freshness anchor: it stores it as syncedAt and MUST discard a response whose generatedAt is not later than the syncedAt it already holds. Not part of the ETag."
+    },
+    "staleAfterSec": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 604800,
+      "description": "Freshness bound. When `now - syncedAt > staleAfterSec`, or `now < syncedAt`, the bridge denies every guest pass (fail-closed) until a pull succeeds. Default 86400 (24 h); the cloud may tune it per community."
+    },
+    "frequentCooldownSec": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400,
+      "description": "Anti-passback window for FREQUENT passes: the bridge denies a FREQUENT pass presented again within this many seconds of its last local admission. Default 60. 0 disables it."
+    },
+    "passes": {
+      "type": "array",
+      "maxItems": 50000,
+      "description": "Every admissible pass of the bridge's community, each codeHash at most once. The cloud MUST NOT truncate the list; a list it cannot serve whole is an error response, never a partial 200.",
+      "items": { "$ref": "#/$defs/guestPass" }
+    }
+  },
+  "$defs": {
+    "guestPass": {
+      "type": "object",
+      "required": ["guestId", "codeHash", "kind", "validUntil"],
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The guest the pass belongs to. Echoed as ACCESS_RESULT.credentialId."
+        },
+        "codeHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 of the pass's current code (wire-protocol.md §7.2): the canonical 16 symbols of a short code, or the raw string of a legacy signed QR."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["ONE_TIME", "FREQUENT"],
+          "description": "ONE_TIME: one local admission per issue cycle; a replay is denied. FREQUENT: multi-use, subject to frequentCooldownSec. Later versions may add kinds: a bridge MUST skip (never admit) a pass whose kind it does not know rather than reject the list."
+        },
+        "validFrom": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Start of the admission window (inclusive). Null or absent: no lower bound."
+        },
+        "validUntil": {
+          "type": "string",
+          "format": "date-time",
+          "description": "End of the admission window (exclusive). Always set and later than generatedAt."
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Wire Protocol Specification
 
-> **Version:** 0.1.0-alpha · **Status:** draft · **Conformance:**
+> **Version:** 0.1.1-alpha · **Status:** draft · **Conformance:**
 > implementations MUST advertise the highest version they fully support in
 > the handshake.
 
@@ -20,6 +20,7 @@ token obtained during [pairing](pairing.md).
 | cloud → edge    | SSE long poll (`text/event-stream`)               | `/v1/edge/commands`                       |
 | pairing only    | HTTPS `POST` (one-time, no auth)                  | `/v1/edge/pair`                           |
 | health probe    | HTTPS `GET` (auth required)                       | `/v1/edge/heartbeat`                      |
+| edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/guest-passes` (§7.3)            |
 
 ### 1.1 Why SSE and not WebSocket / MQTT / gRPC
 
@@ -118,6 +119,27 @@ the access history and emit push notifications.
 cache resolved it; `CLOUD` means we waited for an `ACCESS_DECISION`;
 `GUARD_OVERRIDE` means a human in caseta pressed the manual button.
 
+**Guest-pass fields (0.1.1-alpha, additive).** A decision taken by the
+bridge on a guest pass (`method: "GUEST_QR"`, `decisionSource:
+"EDGE_LOCAL"`, §7.5) also carries:
+
+```json
+"payload": {
+  "credentialId": "guestId of the matched pass",
+  "codeHash": "lowercase hex SHA-256 of the presented code (§7.2), never the code",
+  "direction": "ENTRY | EXIT"
+}
+```
+
+Both new members are optional for every other kind of `ACCESS_RESULT`;
+receivers MUST ignore members they do not know. The `reason` enum gains
+`NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE` (§7.5). The schema is
+[`schemas/events/access-result.schema.json`](../schemas/events/access-result.schema.json).
+
+`eventId` is an opaque idempotency key (≤128 chars): a UUIDv4 for events the
+bridge decides itself, and `<commandId>-ack` for a relay plugin's
+acknowledgement of an `OPEN_AP`, so it is stable across buffer replays.
+
 ### 2.3 `DEVICE_HEALTH`
 
 Sent periodically (every 60s while online, immediately on degraded state
@@ -149,6 +171,35 @@ change) so the cloud can render edge-bridge health in the admin SPA.
 configured TTL (default 24h). Stale-but-functional is a yellow state, not
 red — operation continues but the admin SPA shows a warning.
 
+The reference implementation currently sends a compact form of this payload
+(`status`, `protocolVersion`, `uptimeSeconds`, `pendingBufferedEvents`,
+`localIp`); every member is optional and receivers MUST ignore members they
+do not know. See
+[`schemas/events/device-health.schema.json`](../schemas/events/device-health.schema.json).
+
+**Guest-pass freshness fields (0.1.1-alpha, additive).** A bridge that
+implements guest-pass sync (§7) adds:
+
+```json
+"payload": {
+  "guestPassesSyncedAt": "ISO-8601 or null — syncedAt of the pass cache; null = never synced",
+  "guestPassCount": 3,
+  "pendingPassUses": 0,
+  "unknownCodeCount": 2
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `guestPassesSyncedAt` | The cache's `syncedAt` (§7.4). Absent: the bridge does not implement guest passes. |
+| `guestPassCount` | Passes in the local cache. |
+| `pendingPassUses` | Local admissions whose `ACCESS_RESULT` the cloud has not acknowledged yet. |
+| `unknownCodeCount` | Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when `uptimeSeconds` drops. |
+
+The cloud SHOULD alert operators when an `ONLINE` bridge reports a
+`guestPassesSyncedAt` more than 2 minutes old: it is reachable but its pulls
+are failing, and it will fail closed once the cache passes `staleAfterSec`.
+
 ### 2.4 `PAIR_HANDSHAKE`
 
 One-time event sent right after a successful pairing. Establishes the
@@ -162,7 +213,7 @@ Every command has the envelope:
 {
   "protocolVersion": "0.1.0-alpha",
   "commandId": "uuid-v4",
-  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION",
+  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION | GUEST_PASSES_SYNC",
   "issuedAt": "ISO-8601",
   "expiresAt": "ISO-8601 — edge SHOULD drop if past this",
   "payload": { /* per-type */ }
@@ -172,7 +223,10 @@ Every command has the envelope:
 The cloud emits these on the SSE channel as discrete `event:` blocks. The
 edge MUST acknowledge processing by emitting a corresponding `ACCESS_RESULT`
 (for operational commands) or a `COMMAND_ACK` health-style event (for
-config commands).
+config commands). Hints (`GUEST_PASSES_SYNC`) are not acknowledged.
+
+A bridge MUST ignore a `commandType` it does not know (log and drop), and
+MUST treat `commandId` as an opaque string: it is not always a UUID.
 
 ### 3.1 `OPEN_AP`
 
@@ -262,6 +316,35 @@ guard-mediated flag). The edge re-evaluates routing rules immediately.
 it. This keeps the protocol stable when a new fabricant's plugin needs a
 field nobody else does.
 
+### 3.6 `GUEST_PASSES_SYNC` (0.1.1-alpha)
+
+A hint: the bridge's guest-pass list changed. It carries no data. On
+receipt the bridge schedules a pull of `GET /v1/edge/guest-passes` (§7.4).
+
+```json
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "gps:<bridgeId>:<time bucket>",
+  "commandType": "GUEST_PASSES_SYNC",
+  "issuedAt": "ISO-8601",
+  "expiresAt": "ISO-8601 (optional, ~2 min after issuedAt)",
+  "payload": {}
+}
+```
+
+- The cloud enqueues one hint per bridge of the community after **any**
+  change that can alter that bridge's list (issue, cancel, arrival, exit,
+  renew, update, automatic close). It SHOULD coalesce bursts by deriving
+  `commandId` from the bridge and a short time bucket, so duplicates collapse
+  in its outbox.
+- The hint only speeds convergence up. Delivery is best-effort: a lost,
+  late or expired hint is harmless because the bridge also pulls on every
+  reconnect and periodically (§7.4).
+- `payload` is `{}` in 0.1.x; receivers MUST ignore any members.
+- A bridge without guest-pass support ignores the command (unknown type).
+
+Schema: [`schemas/commands/guest-passes-sync.schema.json`](../schemas/commands/guest-passes-sync.schema.json).
+
 ## 4. Authentication
 
 Every authenticated request carries:
@@ -291,7 +374,295 @@ test vectors in [`/conformance/test-vectors/`](../conformance/test-vectors/).
 Each vector is a `.json` file describing an input message, the expected
 state transition, and the expected output message. Vectors are versioned
 alongside the protocol — a `0.1.0-alpha` implementation passes the
-`v0.1.0-alpha` vectors.
+`v0.1.0-alpha` vectors. The guest-pass vectors (§7) apply to
+implementations that claim guest-pass support.
+
+## 7. Guest passes (0.1.1-alpha)
+
+A guest pass lets an invited guest open an **unattended ENTRY reader** (a
+totem with a code reader) wired to a bridge, with or without internet. The
+cloud owns the passes; the bridge keeps a full copy of the admissible ones
+and **always decides locally**. Nobody has to be watching the gate.
+
+```
+resident app ──▶ cloud ──── GUEST_PASSES_SYNC (SSE hint) ─────▶ bridge ◀── reader
+                 cloud ◀─── GET /v1/edge/guest-passes ────────── bridge
+                 cloud ◀─── ACCESS_RESULT (POST /v1/edge/events) bridge ──▶ relay
+```
+
+- A guest-pass reader never emits `ACCESS_REQUEST` and never waits for the
+  cloud: the decision is local whether or not the cloud is reachable.
+- A guest-pass reader is **ENTRY-only** in 0.1.x. Exits stay with the
+  attended paths.
+- Which reader is a guest-pass reader, and which access point it opens, is
+  local bridge configuration (written at installation). It is not on the
+  wire.
+- Attended paths (a guard scanning or typing a code in caseta) keep using the
+  cloud online; they are not part of this protocol.
+
+### 7.1 Data minimization
+
+The bridge receives only what it needs to decide: a guest id, the hash of
+the guest's current code, the pass kind and its window. Never names, phone
+numbers, plates, the inviter, or the code itself. Neither side logs a
+presented code, a QR payload or a guard code: logs and audit trails carry
+the `codeHash` only.
+
+### 7.2 Codes and `codeHash`
+
+A pass's current code is one of two formats, told apart by the presence of a
+`.`:
+
+| Format | Shape | Example |
+|---|---|---|
+| **Short** | 16 symbols of Crockford base32 (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`), 80 random bits, no prefix, no separators, no check symbol | `K7Q49MZD3XWPT2HN` |
+| **Legacy** | Signed token `base64url(json).base64url(signature)` | `eyJ2IjoxfQ.c2lnbmF0dXJl` |
+
+The first 8 symbols of a short code form the **guard code** (`K7Q4-9MZD`),
+printed under the QR for a guard to type. It is accepted **only online, from
+an authenticated operator**. A guest-pass reader MUST deny it without a
+lookup.
+
+**Computing `codeHash` from a presented string `raw`:**
+
+1. Trim ASCII whitespace (space, tab, CR, LF, VT, FF) from both ends. A
+   keyboard-wedge reader terminates a read with Enter; that is whitespace.
+2. If the result contains `.`, it is **legacy**:
+   `codeHash = hex(sha256(utf8(result)))`. No other normalization (base64url
+   is case-sensitive).
+3. Otherwise normalize: upper-case ASCII letters, remove every `-` and ASCII
+   whitespace, read `O` as `0` and `I`/`L` as `1`. If any symbol outside the
+   alphabet remains, the input is **malformed**. With 16 symbols it is a
+   **short** code: `codeHash = hex(sha256(ascii(canonical)))`. With 8 symbols
+   it is a **guard code**. Any other length is **malformed**.
+4. `hex` is lowercase, 64 characters. Malformed inputs and guard codes have
+   no `codeHash` at a guest-pass reader.
+
+The cloud computes the same hash over the stored current code (canonical for
+short codes, raw for legacy), and its own use ledger uses the same value, so
+a legacy QR that is still the guest's current QR works offline without the
+bridge holding any signing key. Normalization and hashes are pinned by
+[`conformance/test-vectors/common/guest-pass-code-hash.json`](../conformance/test-vectors/common/guest-pass-code-hash.json).
+
+### 7.3 `GET /v1/edge/guest-passes`
+
+Bridge-authenticated like every other `/v1/edge/*` call (§4). A separate
+endpoint, so bridges without guest-pass support never download passes.
+
+**Request**
+
+```
+GET /v1/edge/guest-passes
+Authorization: Bearer <edge_bridge_token>
+If-None-Match: "<ETag of the list the bridge holds>"     (optional)
+Accept-Encoding: gzip                                     (recommended)
+```
+
+**Responses**
+
+| Status | Meaning | Bridge reaction |
+|---|---|---|
+| `200` | Body below; headers `ETag` (strong) and `X-Colmena-Generated-At` (equal to `generatedAt`) | Validate and apply (§7.4) |
+| `304` | The list is unchanged since that ETag. No body; headers `ETag` and `X-Colmena-Generated-At` | Keep passes; refresh `syncedAt` (§7.4) |
+| `401` | Bad or missing bearer (no detail, as on every bridge endpoint) | Keep cache; retry on the next trigger |
+| `404` | This cloud does not serve guest passes to this bridge (feature off, or older cloud) | Keep cache; it ages out at `staleAfterSec` |
+| other / network error | Transient | Keep cache; retry on the next trigger |
+
+Every response carries `Cache-Control: no-store`.
+
+**200 body** ([`schemas/http/guest-passes-response.schema.json`](../schemas/http/guest-passes-response.schema.json)):
+
+```json
+{
+  "protocolVersion": "0.1.1-alpha",
+  "generatedAt": "2026-12-02T18:00:00.531Z",
+  "staleAfterSec": 86400,
+  "frequentCooldownSec": 60,
+  "passes": [
+    {
+      "guestId": "uuid",
+      "codeHash": "64 lowercase hex",
+      "kind": "ONE_TIME | FREQUENT",
+      "validFrom": "ISO-8601 or null",
+      "validUntil": "ISO-8601"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `generatedAt` | Cloud time of one consistent read of the list. The bridge's freshness anchor. |
+| `staleAfterSec` | Maximum age of the cache before the bridge denies every pass. Default 86400 (24 h), tunable per community. |
+| `frequentCooldownSec` | Anti-passback window for `FREQUENT` passes. Default 60; `0` disables it. |
+| `passes[].guestId` | Echoed back as `ACCESS_RESULT.credentialId`. |
+| `passes[].codeHash` | §7.2. Unique within the list. |
+| `passes[].kind` | `ONE_TIME`: one local admission per issue cycle. `FREQUENT`: many, with anti-passback. |
+| `passes[].validFrom` | Inclusive start of the window; `null` = no lower bound. |
+| `passes[].validUntil` | Exclusive end of the window; always later than `generatedAt`. |
+
+**Cloud rules**
+
+- **Full list, never a delta.** The bridge replaces its cache with exactly
+  this list, so a pass that is absent is no longer admissible: cancellation,
+  expiry and a spent one-time entry all converge by omission.
+- **Never truncated.** At most 50 000 passes; a list the cloud cannot serve
+  whole is an error status, never a partial `200`.
+- **Scope:** the passes of every sector of the bridge's community, read in
+  one consistent (read-only) transaction.
+- **Included** (pinned by
+  [`conformance/test-vectors/cloud-side/guest-passes-inclusion/`](../conformance/test-vectors/cloud-side/guest-passes-inclusion/cases.json)):
+  the guest has a current QR in status `ACTIVE` with `validUntil` later than
+  `generatedAt`; a `ONE_TIME` guest is still waiting to enter (not arrived,
+  exited, used, cancelled or expired); a `FREQUENT` guest is in any status but
+  cancelled, expired or used; the inviter is currently allowed to have guests
+  admitted **and** has no entry-time window (the reader does not enforce
+  schedules in 0.1.x; those guests are left to the attended, online check).
+- **ETag** is a strong hash of everything in the body **except
+  `generatedAt`** (so `staleAfterSec` and `frequentCooldownSec` changes do
+  produce a `200`). An unchanged list answers `304` to a matching
+  `If-None-Match`.
+
+### 7.4 Bridge cache and sync
+
+**When to pull**
+
+- On every (re)connect to the cloud, next to the configuration snapshot.
+- On every `GUEST_PASSES_SYNC` hint.
+- Every **60 seconds** while connected. This periodic pull is what makes a
+  lost hint harmless.
+
+Pulls are **single-flight**: at most one in flight and one pending, with
+triggers debounced by about 2 seconds.
+
+**Applying a `200`**
+
+1. Validate the whole body. A missing required member, a malformed
+   `codeHash`, or a `codeHash` listed twice rejects the response; the cache
+   is never partially applied.
+2. Discard the response if `generatedAt` is not later than the stored
+   `syncedAt`.
+3. Skip passes whose `kind` the bridge does not know (never admit them);
+   ignore unknown members.
+4. In **one durable transaction**: replace the passes, store `syncedAt =
+   generatedAt`, `staleAfterSec`, `frequentCooldownSec` and the `ETag`, and
+   prune pass uses (below).
+
+**Applying a `304`**: keep the passes and set `syncedAt` to the
+`X-Colmena-Generated-At` header if it parses and is later than the stored
+value; otherwise leave `syncedAt` as is. Then prune pass uses.
+
+**Pass uses.** Every local admission is recorded as a pass use (`useId`,
+`codeHash`, `guestId`, `kind`, `accessPointId`, `occurredAt`, `uploadedAt`)
+**durably, before the relay fires**. `uploadedAt` is set when the cloud
+acknowledges (2xx) the use's `ACCESS_RESULT`. After a successful pull that
+**started at** `pullStartedAt`, the bridge deletes the uses with
+`uploadedAt < pullStartedAt` that are either `ONE_TIME`, or `FREQUENT` with
+`occurredAt <= now - frequentCooldownSec` (they no longer block anything).
+Everything else stays.
+
+This is safe only because the cloud applies an acknowledged admission
+**before** it answers 2xx (§7.6): a list read after that acknowledgement
+already reflects the admission (a spent `ONE_TIME` pass is gone from it).
+When the cloud renews a `ONE_TIME` pass, it reappears in the list and its old
+use has been pruned, so the guest can enter again.
+
+**Wipe.** Decommissioning (`WIPE`) deletes the passes, the pass uses and the
+sync state.
+
+Apply rules are pinned by
+[`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).
+
+### 7.5 Local decision
+
+When a code is presented at a guest-pass reader at time `now`, the bridge
+computes the `codeHash` (§7.2), looks the pass up, and decides with the
+first matching rule:
+
+| # | Condition | Decision | `reason` |
+|---|---|---|---|
+| 1 | Never synced, or `now - syncedAt > staleAfterSec`, or `now < syncedAt` | DENY | `CACHE_STALE` |
+| 2 | No `codeHash` (malformed or guard code), or no cached pass with it | DENY | `UNKNOWN_CREDENTIAL` |
+| 3 | `validFrom` is set and `now < validFrom` | DENY | `NOT_YET_VALID` |
+| 4 | `now >= validUntil` | DENY | `EXPIRED` |
+| 5 | `ONE_TIME` and a pass use with this `codeHash` exists | DENY | `ALREADY_USED` |
+| 6 | `FREQUENT` and a pass use with this `codeHash` has `occurredAt > now - frequentCooldownSec` | DENY | `ANTI_PASSBACK` |
+| 7 | otherwise | GRANT | `OK` |
+
+- Rule 1 is the **freshness bound**: an unattended reader cannot learn about
+  a cancellation while offline, so after `staleAfterSec` it fails closed.
+  `now < syncedAt` catches a clock that was never set (no RTC) or moved back.
+- A `ONE_TIME` replay is denied: there is no "open anyway" at an unattended
+  reader. A guard in caseta can still admit the guest online.
+- On GRANT the bridge inserts the pass use and the decision in **one durable
+  transaction** (the `ONE_TIME` check and insert are atomic: concurrent
+  presentations of the same code yield exactly one GRANT), then dispatches a
+  local `OPEN_AP` to the reader's access point with `commandId =
+  "local-<useId>"` and `expiresAt = now + 10 s`.
+- The reader gives the presenter no detail on a denial (no oracle).
+
+**Events**
+
+- A presentation whose `codeHash` matches a cached pass emits exactly **one**
+  `ACCESS_RESULT`: `method: "GUEST_QR"`, `decisionSource: "EDGE_LOCAL"`,
+  `credentialId: guestId`, `codeHash`, `direction: "ENTRY"`, `granted` and
+  `reason` from the table, `occurredAt` = decision time.
+- On GRANT, `eventId` is the `useId` (UUIDv4); the event is sent once the
+  local open returned, with `relayFired`/`openedAt` describing the real
+  actuation. On DENY, `eventId` is a fresh UUIDv4 and `relayFired` is false.
+- A presentation that matches **no** cached pass emits **no** event; it only
+  increments `unknownCodeCount` (§2.3). Guessing codes does not flood the
+  audit trail or the buffer.
+- Events go through the normal buffer: when the cloud is unreachable they
+  are stored and replayed (offline-semantics.md §4).
+
+Decisions are pinned by
+[`conformance/test-vectors/edge-side/guest-pass-evaluator/`](../conformance/test-vectors/edge-side/guest-pass-evaluator/cases.json).
+
+### 7.6 Cloud ingest of local decisions
+
+On `POST /v1/edge/events`, for an `ACCESS_RESULT` with `method: "GUEST_QR"`
+and `decisionSource: "EDGE_LOCAL"`, the cloud MUST:
+
+1. **Deduplicate by `eventId`.** A repeated `eventId` is a silent no-op.
+2. **Apply synchronously**, in the same transaction that answers 2xx: once
+   the bridge sees the 2xx, any later `GET /v1/edge/guest-passes` reflects
+   the admission. Asynchronous application breaks the pruning rule of §7.4
+   and lets a `ONE_TIME` pass in twice.
+3. **Check scope.** The guest must belong to the bridge's community;
+   otherwise the event is audited and has no effect.
+4. Record the guest's entry and the code use only when `granted` and
+   `relayFired` are both true. If the guest is no longer able to enter (it
+   already entered through another reader or caseta), audit a **duplicate
+   use** instead of rejecting: the entry already happened, and the earliest
+   `occurredAt` wins.
+5. Treat `granted: false`, and `granted: true` with `relayFired: false`, as
+   audit only: no state change. In the second case the pass stays listed, so
+   the bridge prunes its use and the guest can try again.
+6. **Never** send an `OPEN_AP` for it: the relay already fired.
+7. Treat the relay plugin's acknowledgement of a bridge-local open
+   (`eventId = "local-<useId>-ack"`) as relay telemetry, never as a guard
+   override.
+8. Answer `202` to every well-formed event, applied or not, so the bridge's
+   buffer does not retry it forever.
+
+Any change this makes enqueues `GUEST_PASSES_SYNC` for the community's other
+bridges (§3.6), so they stop admitting a spent `ONE_TIME` pass within
+seconds. Pinned by
+[`conformance/test-vectors/cloud-side/guest-qr-access-result-ingest/`](../conformance/test-vectors/cloud-side/guest-qr-access-result-ingest/cases.json).
+
+### 7.7 Compatibility
+
+- Everything in this section is additive. A 0.1.0-alpha bridge ignores
+  `GUEST_PASSES_SYNC`, never calls the endpoint, and never sends the new
+  fields; a 0.1.0-alpha cloud answers the endpoint `404`, which leaves a
+  newer bridge with no passes (every code is denied).
+- Support is detected by behavior, not by version: the hint is ignored when
+  unknown and the endpoint answers `404` when unavailable. Implementations
+  that support guest passes SHOULD advertise `0.1.1-alpha`.
+- A legacy signed QR keeps working at a reader while it is still the
+  guest's current QR (§7.2). Once the guest's pass moves to a short code, the
+  old long QR matches no cached pass and is denied at the reader.
 
 ## Open questions for v0.2
 
