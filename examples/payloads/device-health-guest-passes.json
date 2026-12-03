@@ -1,0 +1,18 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "7d6c5b4a-3e2f-4d1c-8b0a-9f8e7d6c5b4a",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-02T18:46:00Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 86512,
+    "pendingBufferedEvents": 0,
+    "localIp": "192.168.1.50",
+    "guestPassesSyncedAt": "2026-12-02T18:45:30.118Z",
+    "guestPassCount": 3,
+    "pendingPassUses": 0,
+    "unknownCodeCount": 2
+  }
+}

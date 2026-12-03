@@ -1,0 +1,176 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Normalization and hashing of a presented guest-pass code (wire-protocol.md §7.2). A bridge MUST produce exactly these results for every case; the cloud's hash of a stored code MUST agree with every SHORT and LEGACY case (stored codes are always ASCII, so the non-ASCII cases only bind the bridge). format: SHORT | GUARD_CODE | LEGACY | MALFORMED. codeHash is null whenever the input cannot match a pass at an unattended reader.",
+  "cases": [
+    {
+      "name": "short-canonical",
+      "input": "K7Q49MZD3XWPT2HN",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "K7Q49MZD3XWPT2HN",
+        "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+      }
+    },
+    {
+      "name": "short-lowercase-with-dashes",
+      "input": "k7q4-9mzd-3xwp-t2hn",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "K7Q49MZD3XWPT2HN",
+        "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+      }
+    },
+    {
+      "name": "short-spaces-and-reader-terminator",
+      "input": "  K7Q4 9MZD 3XWP T2HN\r\n",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "K7Q49MZD3XWPT2HN",
+        "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+      },
+      "note": "A keyboard-wedge reader ends the read with Enter; the terminator is whitespace and is dropped."
+    },
+    {
+      "name": "short-letter-o-read-as-zero",
+      "input": "7TQ2X9HB4MRWOZKD",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "7TQ2X9HB4MRW0ZKD",
+        "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+      }
+    },
+    {
+      "name": "short-letter-l-read-as-one",
+      "input": "m3n8pqlvy6cj5esa",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "M3N8PQ1VY6CJ5ESA",
+        "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901"
+      }
+    },
+    {
+      "name": "short-letter-i-read-as-one",
+      "input": "M3N8PQIVY6CJ5ESA",
+      "expected": {
+        "format": "SHORT",
+        "canonical": "M3N8PQ1VY6CJ5ESA",
+        "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901"
+      }
+    },
+    {
+      "name": "guard-code-8-symbols",
+      "input": "K7Q4-9MZD",
+      "expected": {
+        "format": "GUARD_CODE",
+        "canonical": "K7Q49MZD",
+        "codeHash": null
+      },
+      "note": "The 8-symbol guard code is accepted online from an authenticated operator only. An unattended reader denies it without a lookup."
+    },
+    {
+      "name": "malformed-symbol-u",
+      "input": "K7Q49MZD3XWPT2HU",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "U is not in the Crockford alphabet and has no substitution."
+    },
+    {
+      "name": "malformed-15-symbols",
+      "input": "K7Q49MZD3XWPT2H",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      }
+    },
+    {
+      "name": "malformed-17-symbols",
+      "input": "K7Q49MZD3XWPT2HNX",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      }
+    },
+    {
+      "name": "malformed-punctuation",
+      "input": "K7Q4_9MZD_3XWP_T2HN",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      }
+    },
+    {
+      "name": "malformed-empty",
+      "input": "",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      }
+    },
+    {
+      "name": "legacy-signed-token",
+      "input": "eyJ2IjoxfQ.c2lnbmF0dXJl",
+      "expected": {
+        "format": "LEGACY",
+        "canonical": null,
+        "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15"
+      },
+      "note": "Contains a '.', so it is a legacy signed token: hashed as presented (after trimming whitespace), never normalized."
+    },
+    {
+      "name": "legacy-signed-token-with-terminator",
+      "input": "eyJ2IjoxfQ.c2lnbmF0dXJl\r\n",
+      "expected": {
+        "format": "LEGACY",
+        "canonical": null,
+        "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15"
+      }
+    },
+    {
+      "name": "legacy-is-case-sensitive",
+      "input": "EYJ2IJOXFQ.C2LNBMF0DXJL",
+      "expected": {
+        "format": "LEGACY",
+        "canonical": null,
+        "codeHash": "d1d2b02e9cf527b3a4941a27bfc25a298fa3371a4a64b3552629efea24bca26d"
+      },
+      "note": "Legacy tokens are base64url: upper-casing changes the hash, so it matches no pass."
+    },
+    {
+      "name": "malformed-non-ascii-nbsp-inside",
+      "input": "K7Q4\u00a09MZD3XWPT2HN",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "A no-break space (U+00A0) is not ASCII whitespace: any non-ASCII character makes the input malformed (rule 0), even though a Unicode-aware normalizer would strip it."
+    },
+    {
+      "name": "malformed-non-ascii-trailing-nbsp",
+      "input": "K7Q49MZD3XWPT2HN\u00a0",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "Only ASCII whitespace is trimmed; a trailing no-break space makes the input malformed."
+    },
+    {
+      "name": "malformed-non-ascii-dotless-i",
+      "input": "m3n8pq\u0131vy6cj5esa",
+      "expected": {
+        "format": "MALFORMED",
+        "canonical": null,
+        "codeHash": null
+      },
+      "note": "A dotless i (U+0131) upper-cases to I under Unicode rules and would then read as 1; rule 0 rejects it before any case mapping."
+    }
+  ]
+}

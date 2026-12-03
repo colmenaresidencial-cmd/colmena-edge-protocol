@@ -27,7 +27,7 @@ six values:
 |---------------|----------------------------------------------------------------|
 | `HCE_PHONE`   | Resident's smartphone acting as an NFC card (Host Card Emulation) |
 | `RFID_CARD`   | Physical RFID card (fallback for residents without a compatible phone) |
-| `GUEST_QR`    | QR code shown by a guest, scanned by caseta tablet              |
+| `GUEST_QR`    | Guest pass code shown by a guest: scanned by the caseta tablet, typed by a guard, or read by an unattended guest-pass reader |
 | `LPR_PLATE`   | License plate recognized by a camera                            |
 | `GUARD_TAP`   | Caseta operator presses "Abrir" in the app — no credential, manual override |
 | `INTERCOM`    | Visitor calls via intercomunicador IP, guard decides            |
@@ -109,6 +109,51 @@ The four kinds of identities that present credentials:
   notification pipeline.
 - **Guard** — a caseta operator. Doesn't present a credential to a reader
   but operates from the caseta tablet (which holds a bridge bearer token).
+
+### Guest pass
+
+A guest's right to enter, issued by the cloud and shown as a QR (see
+[wire-protocol.md §7](wire-protocol.md#7-guest-passes-011-alpha)). The bridge
+caches only `guestId`, `codeHash`, `kind` and the validity window.
+
+- **Short code** — the pass's current code: 16 Crockford base32 symbols
+  (80 random bits), stable for the life of the guest's invitation.
+- **Legacy code** — an older signed QR token (`<base64url>.<base64url>`),
+  still accepted while it is the guest's current QR.
+- **Guard code** — the first 8 symbols of a short code (`XXXX-XXXX`), for a
+  guard to type. Accepted online from an authenticated operator only; never
+  at an unattended reader.
+- **codeHash** — lowercase hex SHA-256 of a code (§7.2). The only form in
+  which a code leaves the cloud or appears in logs.
+- **Kind** — `ONE_TIME` (one entry per issue cycle) or `FREQUENT`
+  (repeated entries, with anti-passback).
+
+### Guest-pass reader
+
+An unattended code reader (a totem) bound to an ENTRY access point in the
+bridge's local configuration. The bridge decides every presentation locally
+from its cached pass list.
+
+### Anti-passback
+
+The rule that denies a `FREQUENT` pass presented again within
+`frequentCooldownSec` of its last admission at that bridge, so one code
+cannot let a queue of people in.
+
+### Freshness (`syncedAt`, `staleAfterSec`)
+
+`syncedAt` is the cloud time of the last pass list the bridge applied (or
+confirmed unchanged). Once `now - syncedAt > staleAfterSec` (default 24 h),
+or the bridge clock reads more than `clockSkewToleranceSec` (default 5 min)
+earlier than `syncedAt`, the bridge denies every guest pass until a sync
+succeeds.
+
+### Pass use
+
+The bridge's durable record of one local guest-pass admission. It blocks a
+`ONE_TIME` replay and enforces anti-passback, and it is the outbox of the
+grant's `ACCESS_RESULT`: re-sent until the cloud acknowledges it, then pruned
+by a later successful pull.
 
 ### Decision source
 

@@ -1,0 +1,37 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "bridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "guestPassReaders": [
+    {
+      "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+      "direction": "ENTRY"
+    }
+  ],
+  "guestPassCache": {
+    "syncedAt": "2026-12-02T18:00:00Z",
+    "staleAfterSec": 86400,
+    "frequentCooldownSec": 60,
+    "clockSkewToleranceSec": 300,
+    "passes": [
+      {
+        "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+        "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+        "kind": "ONE_TIME",
+        "validFrom": null,
+        "validUntil": "2026-12-03T06:00:00Z"
+      },
+      {
+        "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+        "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+        "kind": "FREQUENT",
+        "validFrom": null,
+        "validUntil": "2028-12-01T18:00:00Z"
+      }
+    ],
+    "passUses": []
+  },
+  "buffer": {
+    "limit": 100000,
+    "pendingEvents": []
+  }
+}

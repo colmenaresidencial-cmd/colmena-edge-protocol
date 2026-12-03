@@ -54,6 +54,20 @@ The daemon calls `Start` once after spawn, then opens a long-lived
 Commands flow the other way via `HandleCommand`. `Healthcheck` is polled
 every 30s.
 
+### 2.1 Code readers (guest passes)
+
+A plugin for a QR / barcode reader (USB HID keyboard wedge, serial, …)
+reports each read to the daemon as an `AccessRequestEvent` with
+`method = "GUEST_QR"`, `access_point_id` of the access point the reader is
+bound to in the bridge's
+local configuration, and `qr_payload` = the decoded text as UTF-8 bytes,
+without the reader's terminator (Enter / CR / LF). The plugin does not
+normalize, validate or log the text: the daemon computes the `codeHash` and
+decides ([wire-protocol.md §7.5](wire-protocol.md#75-local-decision)). The
+plugin-level event stays on the bridge: the daemon never forwards a guest-pass
+read to the cloud as an `ACCESS_REQUEST`. A plugin MUST NOT expose a read
+through any other channel.
+
 ## 3. The five principles
 
 Plugins MUST honor these properties. Conformance tests
@@ -220,7 +234,9 @@ Defense in depth:
 - No bridge credentials: the plugin never sees the cloud bearer token.
 - Audit log: every command and every event is journaled by the daemon
   before reaching the plugin or the cloud — so even if a plugin is
-  compromised, the manipulation is detectable retrospectively.
+  compromised, the manipulation is detectable retrospectively. Bearer
+  evidence (`qr_payload`, `signature`) is journaled as a SHA-256 hash, never
+  in clear.
 
 This boundary is what makes opening the plugin SDK to third parties
 acceptable. The trust the customer places in Colmena does not have to

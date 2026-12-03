@@ -1,0 +1,19 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "0f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+  "eventType": "ACCESS_RESULT",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-02T18:45:00.120Z",
+  "payload": {
+    "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+    "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+    "method": "GUEST_QR",
+    "granted": true,
+    "decisionSource": "EDGE_LOCAL",
+    "reason": "OK",
+    "relayFired": true,
+    "openedAt": "2026-12-02T18:45:00.188Z",
+    "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+    "direction": "ENTRY"
+  }
+}

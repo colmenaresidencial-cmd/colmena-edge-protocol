@@ -1,0 +1,404 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Pass uses as the outbox of grant events, and backpressure (wire-protocol.md §7.4, offline-semantics.md §4). Each case starts from given.json with givenOverrides. trigger STARTUP or PERIODIC runs the outbox sweep (givenOverrides.inFlightUseIds lists uses whose local open is still running in this process; the periodic sweep skips them); emittedEvents are the ACCESS_RESULT events it enqueues, matched exactly (eventId = useId; occurredAt = the use's occurredAt). trigger ENQUEUE adds input.enqueue to a buffer at its limit and checks which events are dropped and which remain (in order). Buffered events are summarized to the members the drop rule reads.",
+  "cases": [
+    {
+      "name": "restart-reemits-unacknowledged-use",
+      "description": "The daemon stopped after the relay fired and the outcome was recorded, but before the event was queued. On start the use (uploadedAt null, no event in the buffer) is re-emitted with eventId = useId and the recorded actuation.",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": [
+          {
+            "protocolVersion": "0.1.1-alpha",
+            "eventId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+            "eventType": "ACCESS_RESULT",
+            "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+            "occurredAt": "2026-12-02T18:40:00.120Z",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-relay-outcome-reported-as-fired",
+      "description": "The daemon stopped before the local open returned, so the use has no relay outcome. The bridge cannot prove the gate stayed shut: it reports relayFired true with openedAt null, and the cloud treats the pass as spent (fail closed for single use).",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": null,
+              "openedAt": null,
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": [
+          {
+            "protocolVersion": "0.1.1-alpha",
+            "eventId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+            "eventType": "ACCESS_RESULT",
+            "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+            "occurredAt": "2026-12-02T18:40:00.120Z",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "openedAt": null,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "relay-failed-use-reemitted-as-failed",
+      "description": "A use recorded with relayFired false is re-emitted as such (reason PLUGIN_ERROR), so the cloud keeps it audit only.",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": false,
+              "openedAt": null,
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": [
+          {
+            "protocolVersion": "0.1.1-alpha",
+            "eventId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+            "eventType": "ACCESS_RESULT",
+            "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+            "occurredAt": "2026-12-02T18:40:00.120Z",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "PLUGIN_ERROR",
+              "relayFired": false,
+              "openedAt": null,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "ENTRY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "buffered-event-not-duplicated",
+      "description": "A use whose event is still in the buffer is not re-emitted (the buffer will deliver it).",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": [
+            {
+              "eventId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "eventType": "ACCESS_RESULT"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "emittedEvents": []
+      }
+    },
+    {
+      "name": "acknowledged-use-not-reemitted",
+      "description": "A use the cloud already acknowledged (uploadedAt set) is not re-emitted.",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": "2026-12-02T18:40:01Z"
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": []
+      }
+    },
+    {
+      "name": "periodic-sweep-reemits-dropped-event",
+      "description": "The periodic sweep (at least every 5 minutes) re-emits an unacknowledged use whose event is no longer in the buffer, e.g. a FREQUENT admission whose event was lost.",
+      "trigger": "PERIODIC",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": null
+            },
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": "2026-12-02T18:40:01Z"
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": [
+          {
+            "protocolVersion": "0.1.1-alpha",
+            "eventId": "0d1e2f3a-4b5c-4d6e-9f7a-8b9c0d1e2f3a",
+            "eventType": "ACCESS_RESULT",
+            "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+            "occurredAt": "2026-12-02T18:40:00.120Z",
+            "payload": {
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "credentialId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "direction": "ENTRY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "periodic-sweep-skips-in-flight-open",
+      "description": "A use inserted a moment ago whose local open has not returned yet (inFlightUseIds) is not re-emitted by the periodic sweep: its event will be queued when the open returns.",
+      "trigger": "PERIODIC",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": null,
+              "openedAt": null,
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        },
+        "inFlightUseIds": [
+          "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f"
+        ]
+      },
+      "expected": {
+        "emittedEvents": []
+      }
+    },
+    {
+      "name": "backpressure-keeps-guest-grants",
+      "description": "The buffer is at its limit when a new event is enqueued. The oldest droppable event goes; granted guest-pass events (method GUEST_QR, decisionSource EDGE_LOCAL, granted true) are never dropped, even when they are the oldest. A guest-pass denial is droppable. If only protected events remain, the buffer grows past the limit.",
+      "trigger": "ENQUEUE",
+      "givenOverrides": {
+        "buffer": {
+          "limit": 3,
+          "pendingEvents": [
+            {
+              "eventId": "g1",
+              "eventType": "ACCESS_RESULT",
+              "occurredAt": "2026-12-02T18:00:00Z",
+              "method": "GUEST_QR",
+              "decisionSource": "EDGE_LOCAL",
+              "granted": true
+            },
+            {
+              "eventId": "d1",
+              "eventType": "ACCESS_RESULT",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "method": "GUEST_QR",
+              "decisionSource": "EDGE_LOCAL",
+              "granted": false
+            },
+            {
+              "eventId": "h1",
+              "eventType": "DEVICE_HEALTH",
+              "occurredAt": "2026-12-02T18:02:00Z"
+            }
+          ]
+        }
+      },
+      "input": {
+        "enqueue": {
+          "eventId": "n1",
+          "eventType": "DEVICE_HEALTH",
+          "occurredAt": "2026-12-02T18:03:00Z"
+        }
+      },
+      "expected": {
+        "droppedEventIds": [
+          "d1"
+        ],
+        "bufferEventIds": [
+          "g1",
+          "h1",
+          "n1"
+        ]
+      }
+    },
+    {
+      "name": "backpressure-only-protected-events",
+      "description": "Every buffered event is a protected guest grant: nothing is dropped and the buffer grows past its limit.",
+      "trigger": "ENQUEUE",
+      "givenOverrides": {
+        "buffer": {
+          "limit": 2,
+          "pendingEvents": [
+            {
+              "eventId": "g1",
+              "eventType": "ACCESS_RESULT",
+              "occurredAt": "2026-12-02T18:00:00Z",
+              "method": "GUEST_QR",
+              "decisionSource": "EDGE_LOCAL",
+              "granted": true
+            },
+            {
+              "eventId": "g2",
+              "eventType": "ACCESS_RESULT",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "method": "GUEST_QR",
+              "decisionSource": "EDGE_LOCAL",
+              "granted": true
+            }
+          ]
+        }
+      },
+      "input": {
+        "enqueue": {
+          "eventId": "g3",
+          "eventType": "ACCESS_RESULT",
+          "occurredAt": "2026-12-02T18:02:00Z",
+          "method": "GUEST_QR",
+          "decisionSource": "EDGE_LOCAL",
+          "granted": true
+        }
+      },
+      "expected": {
+        "droppedEventIds": [],
+        "bufferEventIds": [
+          "g1",
+          "g2",
+          "g3"
+        ]
+      }
+    }
+  ]
+}

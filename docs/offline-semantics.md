@@ -78,7 +78,11 @@ on the cloud side from the `occurredAt` timestamps.
 **Backpressure.** If the buffer grows past a configured threshold (default:
 100k events, ~2 MB on disk), the edge MUST drop the OLDEST events and
 emit a `DEVICE_HEALTH` event with `buffer.dropped: <n>`. The cloud
-surfaces this in the admin SPA as a hard warning.
+surfaces this in the admin SPA as a hard warning. Granted local guest-pass
+decisions (`method: GUEST_QR`, `decisionSource: EDGE_LOCAL`, `granted:
+true`) are never dropped: they record a physical entry the cloud must learn
+about, and the bridge also re-emits them from its pass-use outbox until the
+cloud acknowledges them ([wire-protocol.md §7.4](wire-protocol.md#74-bridge-cache-and-sync)).
 
 ## 5. Cloud-side decisions
 
@@ -97,6 +101,51 @@ If the cloud is fully unreachable, the edge SHOULD NOT emit
 `ACCESS_REQUEST` (it can't get an answer) — instead it fails-closed
 immediately with `reason: "UNKNOWN_CREDENTIAL"` and notes the cloud
 outage in the next `DEVICE_HEALTH` event.
+
+Guest-pass readers are the exception: they never emit `ACCESS_REQUEST`.
+The bridge holds the full list of admissible passes and decides locally,
+online or not (§5.1 below, and [wire-protocol.md §7](wire-protocol.md#7-guest-passes-011-alpha)).
+
+### 5.1 Guest passes at unattended readers (0.1.1-alpha)
+
+A guest-pass reader (a totem at an ENTRY access point) has nobody watching
+it, so two rules differ from the rest of this document.
+
+**Bounded freshness, then fail-closed.** The bridge cannot learn about a
+cancelled pass while it is offline. It therefore trusts its pass list for
+at most `staleAfterSec` (default 24 h) after its last successful sync, and
+denies every guest pass after that (`reason: "CACHE_STALE"`). It also denies
+every guest pass when its clock reads more than `clockSkewToleranceSec`
+(default 5 minutes) earlier than the last sync (a CM4-class board without an
+RTC boots with a wrong clock). A smaller difference is tolerated, so a bridge
+whose clock lags the cloud's by a few seconds keeps admitting. This is a deliberate
+exception to "operations must not fail closed": the operations that must
+keep working (resident credentials, the guard's open button) are unaffected,
+and the guest can still be admitted by a guard.
+
+**Single use is enforced locally.** A `ONE_TIME` pass opens once per bridge
+and a replay is denied (`ALREADY_USED`); a `FREQUENT` pass is subject to an
+anti-passback window. Each admission is written to durable storage before
+the relay fires, so a power cut right after a grant cannot re-enable the
+code. That record doubles as the outbox of the grant's `ACCESS_RESULT`: it is
+re-sent until the cloud acknowledges it, even if the daemon stopped before
+queuing the event.
+
+**Residual risk, bounded and audited.** With the cloud reachable, a
+`ONE_TIME` pass spent at one bridge disappears from the others within
+seconds. Without it, two bridges of the same community could each admit the
+same `ONE_TIME` pass once; the cloud records the earliest entry and audits
+the other as a duplicate use when the events replay. Likewise a pass
+cancelled while the bridge was offline can still be admitted within the
+freshness bound; the cloud records that entry as admitted after revocation
+and alerts the inviter and the administrators.
+
+| Situation | Guest-pass reader |
+|---|---|
+| Cloud reachable | Local decision; cancellations reach the bridge in seconds |
+| Cloud unreachable, cache younger than `staleAfterSec` | Local decision on the cached list; events buffered |
+| Cloud unreachable longer than `staleAfterSec` | Denies every guest pass |
+| Bridge never synced, or clock more than `clockSkewToleranceSec` earlier than last sync | Denies every guest pass |
 
 ## 6. Guard override during outage
 
@@ -158,3 +207,9 @@ properties against the test vectors in `/conformance/test-vectors/`:
 - [ ] Reconnect: revocations processed before upserts
 - [ ] `validUntil`: credential stops working at the deadline, no cloud round-trip needed
 - [ ] Local HTTP fallback for guard tablet: same token, same audit shape
+- [ ] Guest passes (if supported): decided locally, never via `ACCESS_REQUEST`
+- [ ] Guest passes: every pass denied once the cache is older than `staleAfterSec`, or the clock reads more than `clockSkewToleranceSec` earlier than the last sync
+- [ ] Guest passes: a `ONE_TIME` pass admitted once per bridge; the admission survives a power cut
+- [ ] Guest passes: every unacknowledged pass use is re-emitted as an `ACCESS_RESULT` (`eventId = useId`) after a restart, and granted guest-pass events are never dropped by backpressure
+- [ ] Guest passes (cloud): a local decision is answered `202` only after it was applied or definitively ignored; transient failures answer `5xx`
+- [ ] Guest passes: a code matching no cached pass emits no event and is only counted
