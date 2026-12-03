@@ -28,7 +28,12 @@ additive: 0.1.0-alpha peers keep working and simply do not use the feature.
   `X-Colmena-Generated-At`, freshness, clock-skew and anti-passback
   parameters, a legacy-QR cutoff, and no personal data (`wire-protocol.md`
   §7.3, `schemas/http/guest-passes-response.schema.json`). `kind` is an open
-  string: bridges skip unknown kinds instead of rejecting the list.
+  string: bridges skip unknown kinds instead of rejecting the list. The
+  `ETag` may vary with `Content-Encoding` (RFC 9110 §8.8.3); bridges echo it
+  opaquely and the cloud answers `304` to any tag it issued for the same
+  content in either coding. A cloud with the §7.6 ingest whose list is
+  disabled answers `200` with an empty `passes` array (readers fail closed
+  within one pull); `404` is reserved for clouds without the ingest.
 - Guest-pass code formats, normalization (non-ASCII input is malformed) and
   `codeHash` (§7.2); bridge cache, sync triggers, pass-use pruning and pass
   uses as the outbox of grant events (§7.4); local decision table with a
@@ -49,7 +54,8 @@ additive: 0.1.0-alpha peers keep working and simply do not use the feature.
 - Plugin SDK guidance for code readers (`plugin-sdk.md` §2.1).
 - Conformance: table-vector format and guest-pass vectors (code hashing,
   evaluator, pull handling, pass-use outbox and backpressure, cloud
-  inclusion, `ETag`, cloud ingest).
+  inclusion, `ETag`, cloud ingest), including an empty `200` for a disabled
+  list.
 - Glossary: guest pass, guest-pass reader, anti-passback, freshness, pass use.
 
 ### Changed

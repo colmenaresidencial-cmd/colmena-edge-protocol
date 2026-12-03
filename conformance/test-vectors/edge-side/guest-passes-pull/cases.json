@@ -473,7 +473,7 @@
     },
     {
       "name": "status-404-keeps-cache",
-      "description": "HTTP 404 (the cloud does not serve guest passes to this bridge (feature off, older cloud, or a cloud without synchronous ingest)): the cache, syncedAt and every pass use stay as they are and the cache ages toward staleAfterSec.",
+      "description": "HTTP 404 (a cloud without the synchronous ingest of §7.6, such as a 0.1.0-alpha cloud; a cloud with the ingest but the list disabled answers 200 with no passes instead): the cache, syncedAt and every pass use stay as they are and the cache ages toward staleAfterSec.",
       "pullStartedAt": "2026-12-02T18:10:00Z",
       "now": "2026-12-02T18:10:00.300Z",
       "givenOverrides": {
@@ -555,6 +555,63 @@
           "u1"
         ],
         "passUsesPruned": []
+      }
+    },
+    {
+      "name": "list-disabled-empty-200",
+      "description": "A cloud that implements the §7.6 ingest but has the list disabled answers 200 with an empty passes array. The bridge applies it like any list: every cached pass is gone, so readers fail closed within one pull instead of waiting for staleAfterSec. It is a successful pull, so the acknowledged FREQUENT use older than the cooldown (u1) is pruned.",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:08:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:08:00Z",
+              "uploadedAt": "2026-12-02T18:08:01Z"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": []
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "passCodeHashes": []
+        },
+        "passUsesKept": [],
+        "passUsesPruned": [
+          "u1"
+        ]
       }
     },
     {

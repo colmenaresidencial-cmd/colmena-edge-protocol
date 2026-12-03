@@ -495,7 +495,7 @@ claims a community, sector or access point.
 | `200` | Body below; headers `ETag` (strong) and `X-Colmena-Generated-At` (equal to `generatedAt`) | Validate and apply (§7.4) |
 | `304` | The list is unchanged since that ETag. No body; headers `ETag` and `X-Colmena-Generated-At` | Keep passes; refresh `syncedAt` (§7.4) |
 | `401` | Bad or missing bearer (no detail, as on every bridge endpoint) | Keep cache; retry on the next trigger |
-| `404` | This cloud does not serve guest passes to this bridge (feature off, older cloud, or no §7.6 ingest yet) | Keep cache; it ages out at `staleAfterSec` |
+| `404` | This cloud has no §7.6 ingest (for example a 0.1.0-alpha cloud). A cloud with the ingest whose list is disabled answers `200` with an empty `passes` array instead | Keep cache; it ages out at `staleAfterSec` |
 | other / network error | Transient | Keep cache; retry on the next trigger |
 
 Every response carries `Cache-Control: no-store`.
@@ -566,11 +566,23 @@ Every response carries `Cache-Control: no-store`.
   `304` is never produced. An unchanged list answers `304` to a matching
   `If-None-Match`. Pinned by
   [`conformance/test-vectors/cloud-side/guest-passes-etag/`](../conformance/test-vectors/cloud-side/guest-passes-etag/cases.json).
+- **ETag and content coding.** The `ETag` MAY vary with the response's
+  `Content-Encoding` (RFC 9110 §8.8.3), for example when a proxy or the
+  server adds a suffix to a gzip-coded representation. The bridge treats the
+  `ETag` as opaque: it stores the value exactly as received and echoes it
+  unchanged in `If-None-Match`. The cloud MUST answer `304` to any tag it
+  issued for the same list content, in either coding (identity or gzip).
+- **List disabled.** A cloud that implements the §7.6 ingest but has the
+  list turned off for this bridge's community answers `200` with an empty
+  `passes` array, never `404`: the bridge applies it, so its readers fail
+  closed within one pull instead of waiting for `staleAfterSec`. Pinned by
+  the `list-disabled-empty-200` case of
+  [`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).
 - **Precondition for serving.** A cloud MUST NOT answer `200` or `304` on
   this endpoint unless it ingests local decisions as §7.6 requires
   (synchronously, `2xx` only after applying). Without that, the bridge's
   pruning (§7.4) re-enables spent `ONE_TIME` passes. Such a cloud answers
-  `404`.
+  `404`; `404` is reserved for clouds without the ingest.
 
 ### 7.4 Bridge cache and sync
 
@@ -789,7 +801,9 @@ seconds. Pinned by
   spent `ONE_TIME` pass at the next pull. Deploy the ingest first, then turn
   on the list.
 - Support is detected by behavior, not by version: the hint is ignored when
-  unknown and the endpoint answers `404` when unavailable. Implementations
+  unknown and the endpoint answers `404` when the cloud has no §7.6 ingest.
+  A cloud with the ingest whose list is disabled answers `200` with an empty
+  `passes` array (§7.3), so readers fail closed within one pull. Implementations
   that support guest passes SHOULD advertise `0.1.1-alpha`.
 - A legacy signed QR keeps working at a reader while it is still the
   guest's current QR (§7.2) and the cloud's legacy cutoff has not passed
