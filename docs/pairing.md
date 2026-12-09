@@ -92,7 +92,7 @@ Properties:
 | Generation            | Issued by the cloud at `POST /v1/edge/codes`, which binds it to the bridge's Ed25519 public key; cryptographically random, not a derivative of MAC |
 | Proof of possession   | A `claim-v1` code request carries `ts` and an Ed25519 `signature` over `colmena-edge-codes\|v1\|<bridgePublicKey>\|<ts>`, so only the holder of the private key can mint a claim-v1 code for it ([pairing-claim-v1.md §3.0](pairing-claim-v1.md#30-addendum-round-2-codes-v1-signature-proof-of-possession)) |
 | Single-use            | Cloud invalidates the code after a successful pair   |
-| Refresh               | The bridge requests a new code every 13 minutes, and on demand (button or local API, at most once per 60 s) |
+| Refresh               | The bridge requests a new code every 13 minutes, and on demand (local dashboard or local API, at most once per 60 s) |
 | Claim                 | The bridge claims by key, not by code, so a pairing done with an older code is still claimed |
 
 The cloud's `POST /v1/edge/pair` accepts:
@@ -168,12 +168,21 @@ firmware can still pair; that path will be removed in a later release.
   `409 ALREADY_CLAIMED` once the bridge has authenticated or 15 minutes
   have passed; getting a new identity requires revoking the bridge and
   pairing it again with a new code.
-- **Re-pairing requires a factory reset** of the bridge (a physical
-  button + 10-second hold) **and revoking the old bridge** in the admin
-  SPA. The Ed25519 keypair survives the reset (§6), and the cloud refuses
-  to pair a key that a non-revoked bridge still holds
-  (`409 BRIDGE_KEY_IN_USE`). This prevents a stolen bridge from being
-  silently re-paired to a different fraccionamiento.
+- **A wipe revokes the bridge in the cloud.** Every wipe path in `edged`
+  (cloud `WIPE`, the auth-failure self-heal, `edged factory-reset`) first
+  calls `POST /v1/edge/self/revoke` with the bearer token and an Ed25519
+  signature by the bridge key, then deletes `identity.json` **and the
+  keypair** ([bridge-self-revoke.md](bridge-self-revoke.md)). Online, the
+  old token and the old key both die with the wipe. Offline (a re-flash, or
+  a unit wiped while unreachable), the cloud cannot be told: an admin MUST
+  revoke the old bridge row (§6, §7).
+- **Re-pairing is a wipe plus a new pairing.** The wiped bridge comes up in
+  wizard mode with a **new** keypair and requests a new code, so it never
+  collides with its old row. The cloud refuses to pair a key that a
+  non-revoked bridge still holds (`409 BRIDGE_KEY_IN_USE`), which only
+  happens with firmware that keeps its key across a wipe. A stolen bridge
+  cannot be silently re-paired to a different fraccionamiento with its old
+  identity, because a wipe destroys that identity.
 
 ## 5. Multi-bridge fraccionamientos
 
@@ -188,35 +197,64 @@ aggregates events across them.
 
 ## 6. Factory reset
 
-Physical button on the bridge enclosure, hold 10 seconds. Effects:
+A factory reset is a local wipe. Every wipe path runs the same
+decommission routine in `edged` ([bridge-self-revoke.md §5](bridge-self-revoke.md#5-edge-edged-behaviour)):
 
-1. Wipe `/etc/colmena-edge/identity.json`
-2. Wipe `/var/lib/colmena-edge/cache.db` (the credential cache)
-3. Keep `/etc/colmena-edge/plugins/` (the installed plugins themselves)
-4. Keep the Ed25519 keypair (`/etc/colmena-edge/bridge.key`,
-   `bridge.pub`): the bridge's hardware identity does not change
-5. Reboot
-6. Bridge comes up in unpaired state and requests a new code for the same key
+1. Purge `/var/lib/colmena-edge/cache.db` (the credential cache) first: it is
+   the data that opens gates
+2. Self-revoke: `POST /v1/edge/self/revoke`, signed with the bridge key,
+   with a 15-second budget (skipped when the cloud already refused the
+   token, or when there is no identity or key to sign with)
+3. Write the outcome to `/var/lib/colmena-edge/last-wipe.json` (no token, no
+   key material)
+4. Wipe `/etc/colmena-edge/identity.json`
+5. Wipe the Ed25519 keypair (`/etc/colmena-edge/bridge.key`, `bridge.pub`)
+6. Keep `/etc/colmena-edge/plugins/`, `bootstrap.json` and `hardware.env`
+7. Restart into wizard mode, which generates a **new** keypair and requests
+   a new code for it
 
-Because the key is kept, the cloud still has a bridge row with that key
-until an admin revokes it. Pairing the reset bridge before that returns
-`409 BRIDGE_KEY_IN_USE`: revoke the old bridge first, then pair with the
-new code.
+Triggers:
+
+- the cloud `WIPE` command (admin «Borrar» or revoke, ops console);
+- the auth-failure self-heal (the cloud already rejects the token; no call
+  is made);
+- `edged factory-reset` on the device (root shell; stg images only, since
+  prod images have no SSH or console login).
+
+**There is no physical factory-reset button yet.** Earlier versions of this
+page described a 10-second hold on an enclosure button; no firmware reads
+one. When it is built it MUST call the same routine (follow-up F1 in
+[bridge-self-revoke.md §9](bridge-self-revoke.md#9-follow-ups-out-of-scope)).
+
+The key is no longer kept across a reset: a key that survives the wipe would
+still match the old bridge row. Because the bridge comes back with a new
+key, pairing it again never answers `409 BRIDGE_KEY_IN_USE` because of its
+own old row.
+
+If the self-revoke succeeded (or the cloud had already refused the token)
+the wizard dashboard shows «Token revocado en la nube.». If it failed or was
+skipped, the dashboard shows «No se pudo avisar a la nube; revoca el puente
+desde el admin.» with the previous bridge id and key fingerprint, and the
+admin MUST revoke that row (§7). A re-flash of the eMMC from the workshop
+is always in this second case: the cloud is never told.
 
 Plugins are kept because they're heavy to re-install and they don't carry
-secrets — the tenant secrets all lived in `identity.json`. The private key
-is not tied to any tenant until a claim binds it.
+secrets — the tenant secrets all lived in `identity.json`.
 
-The factory reset emits a final `DEVICE_HEALTH` event to the cloud (if
-reachable) tagged `reason: FACTORY_RESET` so the admin sees it disappear
-from their fleet and can pair it again cleanly.
+No `DEVICE_HEALTH` event is sent on a reset. (Earlier versions of this page
+promised a final `DEVICE_HEALTH` tagged `reason: FACTORY_RESET`; it was
+never implemented and the self-revoke replaces it: the cloud retires the
+row, audits `BRIDGE_SELF_REVOKED` and notifies the admin clients with the
+same `REVOKED` event as an admin revoke.)
 
 ## 7. Recovery flows
 
 | Situation                                    | Recovery                                            |
 |----------------------------------------------|-----------------------------------------------------|
 | Lost local IP / mDNS blocked                 | HDMI/screen attached to bridge shows IP at boot     |
-| Lost pairing code                            | Hardware button: regenerate                         |
-| Lost bearer token (bridge filesystem damage) | Factory reset → revoke the old bridge in the admin SPA → re-pair (cache reseeds from cloud) |
+| Lost pairing code                            | Local dashboard: regenerate (`POST /pair-code/regenerate`, at most once per 60 s); the bridge also refreshes it every 13 minutes |
+| Lost bearer token (bridge filesystem damage) | Factory reset → revoke the old bridge in the admin SPA (the self-revoke cannot run without the token) → re-pair (cache reseeds from cloud) |
+| Bridge wiped or re-flashed while offline (dashboard banner «No se pudo avisar a la nube…», or any workshop re-flash) | Admin SPA → Puentes → the «Sin conexión» row matching the old bridge id / fingerprint → Revocar. Until then the old token stays valid in the cloud |
+| Bridge wiped online (banner «Token revocado en la nube.») | Nothing to revoke: pair it again with the new code |
 | Bridge offline >24h                          | Admin SPA shows red status; no action needed once it comes back |
 | Cloud cannot reach bridge for an OPEN_AP     | None yet: the caseta tablet's local fallback is not available under claim-v1 (offline-semantics.md §6) |

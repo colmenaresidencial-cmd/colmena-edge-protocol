@@ -23,6 +23,7 @@ token obtained during [pairing](pairing.md).
 | pairing only    | HTTPS `POST` (anonymous, Ed25519-signed)          | `/v1/edge/claim` ([claim-v1](pairing-claim-v1.md)) |
 | health probe    | HTTPS `GET` (auth required)                       | `/v1/edge/heartbeat`                      |
 | edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/guest-passes` (§7.3)            |
+| decommission    | HTTPS `POST` (bearer + Ed25519-signed)            | `/v1/edge/self/revoke` ([self-revoke](bridge-self-revoke.md), §3.7) |
 
 ### 1.1 Why SSE and not WebSocket / MQTT / gRPC
 
@@ -219,7 +220,7 @@ Every command has the envelope:
 {
   "protocolVersion": "0.1.0-alpha",
   "commandId": "opaque string, ≤128 chars (a UUIDv4 for most commands)",
-  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION | GUEST_PASSES_SYNC",
+  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION | GUEST_PASSES_SYNC | WIPE",
   "issuedAt": "ISO-8601",
   "expiresAt": "ISO-8601 — edge SHOULD drop if past this",
   "payload": { /* per-type */ }
@@ -361,6 +362,38 @@ receipt the bridge schedules a pull of `GET /v1/edge/guest-passes` (§7.4).
 - A bridge without guest-pass support ignores the command (unknown type).
 
 Schema: [`schemas/commands/guest-passes-sync.schema.json`](../schemas/commands/guest-passes-sync.schema.json).
+
+### 3.7 `WIPE` (decommission)
+
+Tells the bridge to decommission itself: forget its tenant identity and go
+back to wizard mode. The cloud queues it when an admin or the ops console
+revokes the bridge (reason `OPERATOR_REQUEST`) and when an admin wipes it
+without revoking («Borrar»). `payload` carries no data the bridge needs;
+receivers MUST ignore its members. `WIPE` is idempotent and is not
+acknowledged: the bridge restarts instead.
+
+Every wipe path, this command included, runs one decommission routine
+([bridge-self-revoke.md §5](bridge-self-revoke.md#5-edge-edged-behaviour)):
+
+1. stop the guest-pass sync and the pass-use outbox, and purge the local
+   cache (credentials, access points, guest passes, pass uses, sync state;
+   §7.4) — the data that opens gates goes first;
+2. **self-revoke**: `POST /v1/edge/self/revoke` with the bearer token and an
+   Ed25519 signature over `colmena-edge-revoke|v1|<bridgeId>|<ts>`, bounded
+   to 15 s. `200` and `401` both mean the token is dead in the cloud; any
+   other outcome leaves the old row for an admin to revoke. Skipped when the
+   wipe was triggered by the cloud rejecting the token;
+3. delete the identity **and the Ed25519 keypair**, then restart into wizard
+   mode, which generates a new key.
+
+Before self-revoke, a `WIPE` sent without a revoke left the bridge row
+alive with a working token after the bridge forgot it. Now the bridge
+retires that row itself; for that reason the cloud keeps the row's public
+key until the row is deleted (it no longer releases it when it dispatches a
+`WIPE`). Schemas:
+[`schemas/edge/self-revoke-request.schema.json`](../schemas/edge/self-revoke-request.schema.json),
+[`self-revoke-response.schema.json`](../schemas/edge/self-revoke-response.schema.json),
+[`self-revoke-problem.schema.json`](../schemas/edge/self-revoke-problem.schema.json).
 
 ## 4. Authentication
 
@@ -672,8 +705,8 @@ the event, or the event buffer overflows:
 Pinned by
 [`conformance/test-vectors/edge-side/guest-pass-outbox/`](../conformance/test-vectors/edge-side/guest-pass-outbox/cases.json).
 
-**Wipe.** Decommissioning (`WIPE`) deletes the passes, the pass uses and the
-sync state.
+**Wipe.** Decommissioning (`WIPE`, and every other wipe path, §3.7) deletes
+the passes, the pass uses and the sync state.
 
 Apply rules are pinned by
 [`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).

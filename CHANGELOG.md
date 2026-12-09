@@ -19,6 +19,9 @@ local API and for admin clients of codes minted with `claim-v1`; per the
 pre-1.0 rule it ships in the next minor (`0.2.0-alpha`). Bridges and codes
 without the `claim-v1` capability keep the old behaviour for now.
 
+Bridge self-revoke v1: a wipe revokes the bridge token in the cloud
+(additive endpoint; see `docs/bridge-self-revoke.md`).
+
 ### Added
 
 - `docs/pairing-claim-v1.md`: normative claim-v1 contract.
@@ -57,6 +60,26 @@ without the `claim-v1` capability keep the old behaviour for now.
 - Conformance: Ed25519 claim signature vectors
   (`conformance/test-vectors/common/claim-v1-signature.json`) and shape
   vectors (`conformance/test-vectors/common/claim-v1-shape.json`).
+- `docs/bridge-self-revoke.md`: normative self-revoke v1 contract.
+- `POST /v1/edge/self/revoke`: bridge-authenticated (bearer token) **and**
+  Ed25519-signed over `colmena-edge-revoke|v1|<bridgeId>|<ts>` with the key
+  stored on the bridge row; same effect as an admin revoke (row deleted,
+  `REVOKED` event, `WIPE` queued), audited as `BRIDGE_SELF_REVOKED`.
+  Optional informational `reason` (`LOCAL_FACTORY_RESET`, `CLOUD_WIPE`;
+  unknown values accepted). `200 REVOKED`; errors `400 INVALID_SELF_REVOKE`,
+  `400 SELF_REVOKE_CLOCK_SKEW` (with `serverTime`),
+  `403 INVALID_SELF_REVOKE_SIGNATURE`, `409 BRIDGE_KEY_UNBOUND`; `401` means
+  the token is already dead. Idempotent. Schemas
+  `schemas/edge/self-revoke-request.schema.json`,
+  `schemas/edge/self-revoke-response.schema.json`,
+  `schemas/edge/self-revoke-problem.schema.json`; examples
+  `examples/payloads/self-revoke-*.json`; vectors
+  `conformance/test-vectors/common/revoke-v1-signature.json` (including a
+  cross-domain claim-v1 signature and a signature bound to another bridge
+  id).
+- `wire-protocol.md` §3.7: the `WIPE` command and the decommission routine
+  every wipe path runs (purge cache → self-revoke → delete identity and
+  keypair → wizard mode); §1 transport table lists `/v1/edge/self/revoke`.
 
 ### Changed
 
@@ -78,6 +101,17 @@ without the `claim-v1` capability keep the old behaviour for now.
 - `offline-semantics.md` §6: the guard tablet's local fallback is not
   available under claim-v1; it needs a per-tablet credential, never the
   bridge bearer token (follow-up).
+- `pairing.md` §4/§6/§7 (self-revoke): the Ed25519 keypair **no longer
+  survives a wipe**; every wipe deletes it and the bridge generates a new one
+  in wizard mode (supersedes the "keypair survives a factory reset" entry
+  above). The physical factory-reset button is documented as not
+  implemented. The final `DEVICE_HEALTH` with `reason: FACTORY_RESET` is
+  dropped (never implemented; replaced by the self-revoke). Recovery table
+  adds the offline-wipe / re-flash case: an admin revokes the old row.
+- Cloud `WIPE` dispatch without a revoke no longer releases the bridge
+  row's public key, so the bridge can still sign its self-revoke. Firmware
+  that keeps its key across a wipe gets `409 BRIDGE_KEY_IN_USE` on re-pair
+  until an admin revokes the old row.
 
 ### Deprecated
 
@@ -99,6 +133,12 @@ without the `claim-v1` capability keep the old behaviour for now.
   identity. Documented residual: legacy (unsigned) codes can still squat a
   key and block pairing with `409 BRIDGE_KEY_IN_USE` until `ADMIT` is
   removed.
+- Fixes a wiped or factory-reset bridge leaving its bearer token valid in
+  the cloud: whoever kept a copy of the token or the disk (resold or stolen
+  unit) could keep using it and the stale row stayed in the tenant. Online
+  wipes now revoke the token and destroy the key; offline wipes and
+  re-flashes remain a documented residual that an admin closes by revoking
+  the «Sin conexión» row.
 
 ## [0.1.1-alpha] — 2026-12-02
 
