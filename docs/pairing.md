@@ -18,7 +18,8 @@ tablet.
 ┌──────────────┐    1. Bridge boots, advertises itself via mDNS
 │ Edge bridge  │       (colmena-edge-XXXX._colmena._tcp.local.)
 │  (no pair)   │    2. Registers its Ed25519 public key with
-│              │       POST /v1/edge/codes and gets a one-time pairing
+│              │       POST /v1/edge/codes (signed with that key, proof
+│              │       of possession) and gets a one-time pairing
 │              │       code; displays it on its local dashboard, any
 │              │       attached HDMI/serial, AND prints it to its logs.
 └──────┬───────┘
@@ -49,7 +50,9 @@ only from the cloud to the bridge that holds the private key.
 The whole flow takes ~30 seconds. No SSH, no IP configuration, no certs to
 copy. The installer needs the code shown by the bridge (on its local page,
 which is why the tablet is usually on the same LAN) and can compare the
-`publicKeyFingerprint` the SPA shows with the one on the bridge page.
+`publicKeyFingerprint` the SPA shows with the one on the bridge page. Both
+show it as 4 groups of 4 lowercase hex characters (`5647 5aa7 5463 474c`);
+on the wire it is the same 16 characters without spaces.
 
 ## 2. mDNS discovery
 
@@ -87,6 +90,7 @@ Properties:
 | Length                | 6 digits (e.g. `483921`)                             |
 | Validity              | 15 minutes from issue                                |
 | Generation            | Issued by the cloud at `POST /v1/edge/codes`, which binds it to the bridge's Ed25519 public key; cryptographically random, not a derivative of MAC |
+| Proof of possession   | A `claim-v1` code request carries `ts` and an Ed25519 `signature` over `colmena-edge-codes\|v1\|<bridgePublicKey>\|<ts>`, so only the holder of the private key can mint a claim-v1 code for it ([pairing-claim-v1.md §3.0](pairing-claim-v1.md#30-addendum-round-2-codes-v1-signature-proof-of-possession)) |
 | Single-use            | Cloud invalidates the code after a successful pair   |
 | Refresh               | The bridge requests a new code every 13 minutes, and on demand (button or local API, at most once per 60 s) |
 | Claim                 | The bridge claims by key, not by code, so a pairing done with an older code is still claimed |
@@ -146,6 +150,14 @@ firmware can still pair; that path will be removed in a later release.
   carries the bridge's public key, the bridge row created at pairing keeps
   it, and the cloud hands the identity only to a claim signed by that key.
   A token minted in another tenant can no longer be pushed into a bridge.
+- **Only the key holder can mint a claim-v1 code.** `POST /v1/edge/codes`
+  with `capabilities: ["claim-v1"]` must be signed by the bridge's private
+  key (`colmena-edge-codes|v1|` prefix, ±300 s, else `400 INVALID_CLAIM` /
+  `400 CLAIM_CLOCK_SKEW` / `401 INVALID_CLAIM_SIGNATURE`). Knowing a
+  bridge's public key is therefore not enough to mint a code bound to it
+  and pair it into another tenant. Legacy requests without `claim-v1` stay
+  unsigned and can only produce `ADMIT` pairings
+  ([pairing-claim-v1.md §3.0, §6](pairing-claim-v1.md#30-addendum-round-2-codes-v1-signature-proof-of-possession)).
 - **The bearer token is per-bridge and travels only over TLS**, from the
   cloud to the bridge that holds the private key (the `POST /v1/edge/claim`
   response). It never passes through the admin SPA, the clipboard or the

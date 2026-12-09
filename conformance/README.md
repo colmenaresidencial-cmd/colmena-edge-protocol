@@ -111,12 +111,15 @@ The codes in these fixtures are made up for the tests; they are listed in
 ## Pairing claim-v1 vectors
 
 For every implementation of `POST /v1/edge/claim`
-([pairing-claim-v1.md §3.3](../docs/pairing-claim-v1.md#33-post-v1edgeclaim-new-anonymous-on-the-edge-filter-chain-rate-limited)):
+([pairing-claim-v1.md §3.3](../docs/pairing-claim-v1.md#33-post-v1edgeclaim-new-anonymous-on-the-edge-filter-chain-rate-limited))
+and of the signed claim-v1 `POST /v1/edge/codes`
+([§3.0](../docs/pairing-claim-v1.md#30-addendum-round-2-codes-v1-signature-proof-of-possession)):
 bridges sign with them, the cloud verifies with them.
 
 | Vector | Side | Locks in |
 |---|---|---|
 | `test-vectors/common/claim-v1-signature.json` | both | `signingString`, base64url-without-padding encoding of `publicKey` and `signature`, and Ed25519 verification: a signer MUST reproduce every `valid: true` signature byte for byte (Ed25519 is deterministic); a verifier MUST accept every `valid: true` case and reject every `valid: false` case (tampered `ts`, signature by another key) |
+| `test-vectors/common/codes-v1-signature.json` | both | The same checks for the codes-v1 proof of possession (`signingString` = `colmena-edge-codes\|v1\|<bridgePublicKey>\|<ts>`, same seeds and `ts` as the claim vectors), plus `cross-domain-claim-signature`: a valid `/claim` signature presented at `/codes` MUST be rejected |
 | `test-vectors/common/claim-v1-shape.json` | cloud | Strict encoding rules of §3 and §3.3 step 1: padded, standard-alphabet or non-canonical `publicKey`/`signature`, wrong decoded lengths and non-integer `ts` → `400 INVALID_CLAIM`; the same key spellings at `POST /v1/edge/codes` → `400 INVALID_PUBLIC_KEY`; a signature over a re-encoded `publicKey` → `401 INVALID_CLAIM_SIGNATURE` |
 
 These files are `vectors` arrays rather than `cases` tables: each entry holds

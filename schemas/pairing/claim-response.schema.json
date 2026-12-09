@@ -48,7 +48,7 @@
         "fraccionamientoName": {
           "type": "string",
           "minLength": 1,
-          "description": "Shown on the bridge dashboard after the claim so the installer can spot a bridge paired to the wrong fraccionamiento (pairing-claim-v1.md §6)."
+          "description": "Always present and non-empty: the cloud MUST send the name of the fraccionamiento the bridge was paired into. Shown on the bridge dashboard after the claim so the installer can spot a bridge paired to the wrong fraccionamiento (pairing-claim-v1.md §6)."
         },
         "label": {
           "type": "string"

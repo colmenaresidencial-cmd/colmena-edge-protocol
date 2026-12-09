@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/claim-problem.schema.json",
-  "title": "POST /v1/edge/claim — error response body",
-  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/claim, with the claim-v1 problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. A 429 carries no claim-specific code; its Retry-After header is delta-seconds (a non-negative integer, RFC 9110 §10.2.3), never an HTTP-date. See pairing-claim-v1.md §3.3.",
+  "title": "POST /v1/edge/claim and POST /v1/edge/codes — error response body",
+  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/claim and by POST /v1/edge/codes (pairing-claim-v1.md §3.0, §3.1), with the claim-v1 problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. A 429 carries no claim-specific code; its Retry-After header is delta-seconds (a non-negative integer, RFC 9110 §10.2.3), never an HTTP-date. See pairing-claim-v1.md §3.3 and the problem-code table in §3.6.",
   "type": "object",
   "required": ["status", "code"],
   "properties": {
@@ -12,8 +12,8 @@
     },
     "code": {
       "type": "string",
-      "enum": ["INVALID_CLAIM", "CLAIM_CLOCK_SKEW", "INVALID_CLAIM_SIGNATURE", "ALREADY_CLAIMED"],
-      "description": "400 INVALID_CLAIM: shape or encoding (pairing-claim-v1.md §3). 400 CLAIM_CLOCK_SKEW: |now - ts| > 300 s. 401 INVALID_CLAIM_SIGNATURE: the signature does not verify against publicKey. 409 ALREADY_CLAIMED: claimed more than 15 minutes ago or already authenticated; revoke and pair again."
+      "enum": ["INVALID_PUBLIC_KEY", "INVALID_CLAIM", "CLAIM_CLOCK_SKEW", "INVALID_CLAIM_SIGNATURE", "ALREADY_CLAIMED"],
+      "description": "400 INVALID_PUBLIC_KEY (/codes only): bridgePublicKey is not the canonical spelling of 32 bytes. 400 INVALID_CLAIM: shape or encoding (pairing-claim-v1.md §3); at /codes, missing or malformed ts/signature on a claim-v1 request. 400 CLAIM_CLOCK_SKEW: |now - ts| > 300 s. 401 INVALID_CLAIM_SIGNATURE: the signature does not verify against the key (each endpoint has its own signing prefix). 409 ALREADY_CLAIMED (/claim only): claimed more than 15 minutes ago or already authenticated; revoke and pair again."
     },
     "serverTime": {
       "type": "integer",
@@ -25,6 +25,10 @@
     {
       "if": { "properties": { "code": { "const": "CLAIM_CLOCK_SKEW" } }, "required": ["code"] },
       "then": { "required": ["serverTime"], "properties": { "status": { "const": 400 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INVALID_PUBLIC_KEY" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 400 } } }
     },
     {
       "if": { "properties": { "code": { "const": "INVALID_CLAIM" } }, "required": ["code"] },
