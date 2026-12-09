@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "This bridge has no public key on record; revoke it from the admin panel.",
+  "code": "BRIDGE_KEY_UNBOUND"
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/edge/self-revoke-problem.schema.json",
+  "title": "POST /v1/edge/self/revoke — error response body",
+  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/self/revoke, with the problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. Responses without a code are not covered here: 401 (the bearer token is not accepted: malformed, unknown or already-deleted row, wrong secret, past the rotation grace, pending claim; same body as the other bridge endpoints; a cloud that predates the endpoint also answers 401, from its JWT chain, while the token is alive, so the bridge reads it as ALREADY_REVOKED only after a POST /v1/edge/heartbeat with the same token also answers 401), 404 (endpoint not served), 5xx and 429 (retryable; Retry-After in delta-seconds). See bridge-self-revoke.md §4.3 and §4.4.",
+  "type": "object",
+  "required": ["status", "code"],
+  "properties": {
+    "status": {
+      "type": "integer",
+      "enum": [400, 403, 409]
+    },
+    "code": {
+      "type": "string",
+      "enum": ["INVALID_SELF_REVOKE", "SELF_REVOKE_CLOCK_SKEW", "INVALID_SELF_REVOKE_SIGNATURE", "BRIDGE_KEY_UNBOUND"],
+      "description": "400 INVALID_SELF_REVOKE: shape or encoding of ts, signature or reason. 400 SELF_REVOKE_CLOCK_SKEW: |now - ts| > 300 s. 409 BRIDGE_KEY_UNBOUND: the bridge row has no public key (legacy ADMIT bridge, or a key released by an older WIPE dispatch); only an admin can revoke it. 403 INVALID_SELF_REVOKE_SIGNATURE: the token authenticated but the signature does not verify against the row's key with the colmena-edge-revoke|v1| prefix (403, not 401, so the bridge never mistakes it for an already-revoked token)."
+    },
+    "serverTime": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server clock in Unix seconds, as a JSON integer. Required with SELF_REVOKE_CLOCK_SKEW; the bridge sets offset = serverTime - localNow, re-signs with localNow + offset and retries once."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "code": { "const": "SELF_REVOKE_CLOCK_SKEW" } }, "required": ["code"] },
+      "then": { "required": ["serverTime"], "properties": { "status": { "const": 400 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INVALID_SELF_REVOKE" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 400 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INVALID_SELF_REVOKE_SIGNATURE" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 403 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "BRIDGE_KEY_UNBOUND" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 409 } } }
+    }
+  ]
+}

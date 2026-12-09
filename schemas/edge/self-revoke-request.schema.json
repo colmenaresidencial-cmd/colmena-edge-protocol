@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/edge/self-revoke-request.schema.json",
+  "title": "POST /v1/edge/self/revoke — request body",
+  "description": "Sent by a paired bridge while it decommissions itself (every wipe path), before it destroys its token and key, so the cloud retires the bridge exactly like an admin revoke. The request carries the bridge bearer token (Authorization: Bearer <bridgeId>.<secret>) AND an Ed25519 signature by the key stored on the bridge row, so neither a stolen token alone nor a stolen key alone can revoke a bridge. signingString = \"colmena-edge-revoke|v1|\" + bridgeId + \"|\" + ts, as UTF-8 bytes, where bridgeId is the id of the bridge the token authenticated (lowercase canonical UUID; the verifier takes it from the stored row, never from client input) and ts is the canonical decimal text of the parsed integer. The body MUST NOT carry the bridge id. The cloud checks, in order: bearer (401, no code), shape (400 INVALID_SELF_REVOKE), |now - ts| <= 300 s (400 SELF_REVOKE_CLOCK_SKEW with serverTime), key on the row (409 BRIDGE_KEY_UNBOUND), signature (403 INVALID_SELF_REVOKE_SIGNATURE). Unknown members are ignored. See bridge-self-revoke.md §4; test vectors in conformance/test-vectors/common/revoke-v1-signature.json.",
+  "type": "object",
+  "required": ["ts", "signature"],
+  "properties": {
+    "ts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "A plain JSON integer literal (no fraction, exponent or quotes; anything else is 400 INVALID_SELF_REVOKE). Unix seconds when the request was signed, on the bridge clock corrected by the offset learned from a SELF_REVOKE_CLOCK_SKEW response (serverTime - localNow). The verifier formats the parsed integer in canonical decimal for signingString, never the raw JSON text."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$",
+      "description": "Ed25519 signature (64 bytes) of signingString by the private key whose public key is stored on the bridge row, base64url without padding: exactly 86 characters, canonical encoding only (no padding, no standard alphabet, unused trailing bits zero)."
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "Optional and informational (audit metadata only); NOT part of signingString. Known values: LOCAL_FACTORY_RESET, CLOUD_WIPE. The cloud records a missing value as UNSPECIFIED and an unknown value as OTHER; neither is an error, so a newer bridge never fails against an older cloud. More than 32 characters is 400 INVALID_SELF_REVOKE.",
+      "examples": ["CLOUD_WIPE", "LOCAL_FACTORY_RESET"]
+    }
+  }
+}
