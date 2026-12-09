@@ -212,7 +212,10 @@ X-Colmena-Signature:  <86 chars>
 | `X-Colmena-Nonce` | Exactly **16 bytes (128 bits) from a CSPRNG**, base64url without padding: exactly 22 characters, canonical (no `=`, no `+`/`/`, zero trailing bits; re-encode-and-compare check as in pairing-claim-v1 §3). A fresh nonce for **every attempt**, retries included. |
 | `X-Colmena-Signature` | Ed25519 signature, base64url without padding, exactly 86 characters / 64 bytes, canonical as above. |
 
-Each header MUST appear at most once. Leading and trailing whitespace
+Each header MUST appear at most once. A header counts as **present** as
+soon as its field appears, even with an empty value (an empty value is
+malformed, never "absent"), so blanking a header cannot turn a signed
+request into an unsigned one. Leading and trailing whitespace
 around a value (HTTP OWS) is ignored; anything else outside these rules is
 malformed. Header names are case-insensitive as always in HTTP.
 
@@ -330,8 +333,29 @@ Why 90 s:
 request** is signed and verified. Keepalives and command frames are
 cloud → bridge and are not signed by this design (TLS + endpoint pinning
 cover them). Every reconnect is a new request with a new `ts` and nonce.
-A stream accepted before `request_signing_since` was set keeps running; the
-flag applies to the next request.
+A stream accepted before `request_signing_since` was set may keep running;
+the flag applies to the next request, **but it MUST NOT receive commands
+once the flag is set**:
+
+- The SSE registry records, per stream, whether its opening request was
+  verified (signed) or token-only.
+- Commands are delivered by whichever instance holds a stream for the
+  bridge (`DurableEdgeCommandDispatcher` claims queued commands for every
+  bridge connected to the instance), so a token-only stream on instance B
+  and the genuine signed stream on instance A **compete** for the same
+  queued commands: without a check, the token-only stream could take an
+  `OPEN_AP` (the gate then does not open) or a `TOKEN_ROTATE`.
+- Before claiming commands for a bridge whose local stream was opened
+  token-only (fast path and poll), the delivering instance MUST read the
+  row's `request_signing_since` (one indexed query per poll for the set of
+  such bridges, only for rows with a `public_key`; the set is empty once
+  the fleet signs). If it is set, the instance completes that emitter and
+  claims nothing for it; the commands stay `PENDING` for the signed stream.
+- The instance that sets the flag also completes any token-only emitter it
+  holds for that bridge right away.
+
+Streams of rows without a key (`public_key IS NULL`) are token-only by
+definition and unaffected.
 
 ## 5. Server behaviour
 
@@ -473,7 +497,8 @@ CREATE INDEX ix_edge_request_nonce_expires_at ON edge_request_nonce (expires_at)
 **Why shared and not per-instance.** The valuable replay is the opening of
 the command stream: a replayed `GET /v1/edge/commands` receives the
 bridge's commands, **including the next `TOKEN_ROTATE`**, and evicts the
-genuine bridge's stream. Cloud Run runs more than one instance whenever it
+genuine bridge's stream on the same instance (on another instance the two
+streams compete for the queued commands, §4.6). Cloud Run runs more than one instance whenever it
 scales, and a per-instance cache would let a replay sent to another
 instance through. The scenario this design is about, a signed request
 captured from a log, a proxy or a backup rather than a TLS break, is
@@ -529,7 +554,7 @@ table this small).
 |---|---|---|
 | `2xx`, `304` | proceed | resets it (subscription success, as today) |
 | `401` | as today (the token is dead; the command loop counts it) | yes, unchanged |
-| `403 REQUEST_CLOCK_SKEW` | set the shared offset `offset = serverTime − localNow` (§6.2), re-sign with a **new nonce** and retry **once immediately**; if that fails too, fall back to the call's normal backoff | no; resets it (the token was accepted) |
+| `403 REQUEST_CLOCK_SKEW` | set the shared offset `offset = serverTime − localNow` (§6.2), re-sign with a **new nonce** and retry **once immediately**; if that fails too, fall back to the call's normal backoff. Without a valid `serverTime` (missing, not an integer, outside `[1, 2^53 − 1]`), keep the offset unchanged and use the normal backoff | no; resets it (the token was accepted) |
 | `403 REPLAYED_NONCE` | retry once immediately with a new nonce (it can only come from a transport-level retry that re-sent the same headers, or a broken RNG); then normal backoff; log WARN | no; resets it |
 | `403 INVALID_REQUEST_SIGNATURE` | normal backoff of that call (SSE: 1 s → 30 s); log ERROR at most once per 10 min ("signature rejected: key file does not match the paired key, or signing bug") | no; resets it |
 | `403 SIGNATURE_REQUIRED` | same as `INVALID_REQUEST_SIGNATURE`; log ERROR ("this bridge must sign; signing key missing or unreadable") | no; resets it |
@@ -628,6 +653,12 @@ one error per logical call.
   `SELECT id, fraccionamiento_id, label FROM edge_bridge WHERE public_key IS NULL;`
 - **Rows paired on the `ADMIT` path since claim-v1** have a key (the one
   the bridge sent with its code) and sign like claim-v1 rows.
+- **Backend rollback** to a revision without this change silently returns
+  every row to token-only (unknown headers are ignored again) while it
+  runs; the column, the flags and the nonce table survive, and enforcement
+  resumes on the next deploy. The migration is therefore additive only (a
+  nullable column and a new table), so a rollback never needs a down
+  migration.
 - **Protocol version:** additive headers and response codes, nothing
   removed; `CHANGELOG.md` `[Unreleased]` → *Added*.
 
@@ -652,13 +683,11 @@ Residual risks:
   §9).
 - **Legacy rows without a key** stay token-only until re-paired (R1).
 - **Streams opened before the flag**: a token-only `/commands` stream
-  opened during the legacy window is not closed when the flag is set
-  (§4.6); it lives until it drops or hits Cloud Run's request timeout
-  (`--timeout=3600s`), or until the genuine bridge's next subscription
-  replaces it on the same instance. After that, every reconnect needs a
-  signature. When an instance sets the flag it SHOULD complete any
-  emitter it holds for that bridge that was opened without a verified
-  signature; other instances are bounded by the timeout.
+  opened during the legacy window is not closed by every instance at the
+  moment the flag is set, but it receives no command after that: the
+  delivering instance checks the flag before claiming commands for a
+  token-only stream and completes it instead (§4.6). Until then it only
+  sees keepalives; every reconnect needs a signature.
 - **Nonce table growth** is bounded by what verified signers send: only a
   request that passed the signature (step 6) inserts a row, and each row
   lives at most 180 s (`ts` up to 90 s in the future, plus 90 s). A
@@ -729,12 +758,16 @@ alphabet, non-zero trailing bits, 15- and 32-byte nonces, `//`, `.`, `%`,
 `;`, trailing `/`, empty query, `|` in the query, lowercase percent hex,
 absolute-form).
 
+The `clock` array lists window cases (`ts`, `serverNow`, `accept`): 90 s
+in either direction is accepted, 91 s is `REQUEST_CLOCK_SKEW`, and a `ts`
+clamped to `1` (a board at the epoch) is a skew answer, not a shape error.
+
 Both sides MUST run these vectors in their test suites: edged's signer must
 reproduce every valid signature byte for byte (Ed25519 is deterministic)
 and its signing-string builder every `signingString`; the backend's
 verifier and signing-string builder (fed with the vector's method, target,
 body, headers and the row's id and key) must return each `valid` flag, and
-its shape checks each `shape` entry.
+its shape checks each `shape` entry and its clock check each `clock` entry.
 
 ## 11. Work per repository
 
@@ -802,6 +835,11 @@ its shape checks each `shape` entry.
   - archived tenant: signature checked before `TENANT_ARCHIVED`;
   - `/commands` with `Accept: text/event-stream` → `403` with a
     `application/problem+json` body (not `406`/`500`);
+  - a header present with an empty value on a signing row →
+    `INVALID_REQUEST_SIGNATURE`, never `SIGNATURE_REQUIRED` or token-only;
+  - token-only stream opened before the flag, then the flag set: a queued
+    `OPEN_AP` is not delivered on it (it stays `PENDING` and goes to the
+    signed stream), and the token-only emitter is completed (§4.6);
   - a request carrying `X-Forwarded-Prefix: /x` still verifies (the raw
     URI is untouched); a query string verifies byte-exact; non-canonical
     targets rejected;
@@ -832,7 +870,8 @@ its shape checks each `shape` entry.
   it as a transient failure (events stay buffered).
 - Tests: vectors (signer byte-exact, signing strings); a `httptest` cloud
   that verifies with the vector algorithm; every answer of §5.6, including
-  "skew then success with a new nonce", "replayed nonce then success",
+  "skew then success with a new nonce", skew without a valid `serverTime`
+  → offset unchanged and normal backoff, "replayed nonce then success",
   5 × `403 INVALID_REQUEST_SIGNATURE` on the subscription → **no
   decommission**, 5 × `401` → decommission (unchanged); self-revoke probe
   answered `403 SIGNATURE_REQUIRED` → `FAILED`, not `ALREADY_REVOKED`; no

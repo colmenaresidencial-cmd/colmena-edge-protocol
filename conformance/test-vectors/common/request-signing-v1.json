@@ -1,5 +1,5 @@
 {
-  "description": "Bridge request signing v1 (every bearer-authenticated bridge -> cloud request; see docs/bridge-request-signing.md). signingString = \"colmena-edge-req|v1|\" + METHOD + \"|\" + requestTarget + \"|\" + bridgeId + \"|\" + ts + \"|\" + nonce + \"|\" + bodySha256, UTF-8. METHOD is the uppercase HTTP method; requestTarget is the origin-form path plus '?' and the query exactly as sent (never sorted or re-encoded); bridgeId is the lowercase canonical UUID of the bridge the bearer token authenticated (verifiers take it from the row, never from the request); ts is the X-Colmena-Timestamp value (Unix seconds, canonical decimal text); nonce is the X-Colmena-Nonce value (16 random bytes, base64url without padding, 22 chars); bodySha256 is base64url-without-padding SHA-256 of the request body bytes exactly as sent (the empty string for no body: 47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU). publicKey (the key on the bridge row) and signature (X-Colmena-Signature) are base64url without padding. body is the exact UTF-8 body. Every vector and shape case was self-checked by an independent strict verifier when generated. privateKeySeedHex is the RFC 8032 seed, for test use only. Verifiers MUST rebuild signingString from the request fields; the signingString member is informative.",
+  "description": "Bridge request signing v1 (every bearer-authenticated bridge -> cloud request; see docs/bridge-request-signing.md). signingString = \"colmena-edge-req|v1|\" + METHOD + \"|\" + requestTarget + \"|\" + bridgeId + \"|\" + ts + \"|\" + nonce + \"|\" + bodySha256, UTF-8. METHOD is the uppercase HTTP method; requestTarget is the origin-form path plus '?' and the query exactly as sent (never sorted or re-encoded); bridgeId is the lowercase canonical UUID of the bridge the bearer token authenticated (verifiers take it from the row, never from the request); ts is the X-Colmena-Timestamp value (Unix seconds, canonical decimal text); nonce is the X-Colmena-Nonce value (16 random bytes, base64url without padding, 22 chars); bodySha256 is base64url-without-padding SHA-256 of the request body bytes exactly as sent (the empty string for no body: 47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU). publicKey (the key on the bridge row) and signature (X-Colmena-Signature) are base64url without padding. body is the exact UTF-8 body. Every vector and shape case was self-checked by an independent strict verifier when generated. privateKeySeedHex is the RFC 8032 seed, for test use only. Verifiers MUST rebuild signingString from the request fields; the signingString member is informative. The clock array lists |serverNow - ts| window cases (serverNow and ts in Unix seconds, ts as the header string); accept=false means 403 REQUEST_CLOCK_SKEW with serverTime = serverNow.",
   "constants": {
     "emptyBodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
     "prefix": "colmena-edge-req|v1|",
@@ -445,6 +445,49 @@
       "value": "https://api.colmena-app.com/v1/edge/events",
       "valid": false,
       "note": "origin-form only"
+    }
+  ],
+  "clock": [
+    {
+      "name": "clock-exact",
+      "ts": "1765200000",
+      "serverNow": 1765200000,
+      "accept": true
+    },
+    {
+      "name": "clock-past-90",
+      "ts": "1765200000",
+      "serverNow": 1765200090,
+      "accept": true,
+      "note": "inclusive bound"
+    },
+    {
+      "name": "clock-past-91",
+      "ts": "1765200000",
+      "serverNow": 1765200091,
+      "accept": false,
+      "note": "ts too old"
+    },
+    {
+      "name": "clock-future-90",
+      "ts": "1765200000",
+      "serverNow": 1765199910,
+      "accept": true,
+      "note": "inclusive bound"
+    },
+    {
+      "name": "clock-future-91",
+      "ts": "1765200000",
+      "serverNow": 1765199909,
+      "accept": false,
+      "note": "ts too far in the future"
+    },
+    {
+      "name": "clock-epoch-board",
+      "ts": "1",
+      "serverNow": 1765200000,
+      "accept": false,
+      "note": "board without RTC before NTP, ts clamped to 1: a correctable skew, not a shape error"
     }
   ]
 }
