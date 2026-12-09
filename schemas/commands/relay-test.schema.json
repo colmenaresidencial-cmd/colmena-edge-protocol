@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/relay-test.schema.json",
   "title": "RELAY_TEST command",
-  "description": "Cloud → Edge per-relay test click, dispatched by POST /v1/edge/bridges/{bridgeId}/io-controller/test-relay (io-controller-modbus.md §7.4) so an installer can click relays before any access point exists. The bridge enforces expiresAt (plus the OPEN_AP skew grace), then pulses Relay_<slot> in NO mode with the module's local pulse (TimedPulser.PulseFor), with no access-point lookup and no host-timed fallback. On any variant other than modbus-tcp it does nothing and reports errorCode UNSUPPORTED_ON_VARIANT. The result travels as `ioController.lastRelayTest` in an immediate DEVICE_HEALTH; no ACCESS_RESULT is emitted. The cloud sends it only to bridges that reported variant modbus-tcp; older bridges drop it as an unknown command. Additive after 0.1.1-alpha.",
+  "description": "Cloud → Edge per-relay test click, dispatched by POST /v1/edge/bridges/{bridgeId}/io-controller/test-relay (io-controller-modbus.md §7.4) so an installer can click relays before any access point exists. The bridge enforces expiresAt (plus the OPEN_AP skew grace) and deduplicates by commandId with the OPEN_AP idempotency cache (a redelivery never clicks twice), then pulses Relay_<slot> in NO mode with the module's local pulse (TimedPulser.PulseFor), with no access-point lookup and no host-timed fallback. On any variant other than modbus-tcp it does nothing and reports errorCode UNSUPPORTED_ON_VARIANT. The result travels as `ioController.lastRelayTest` in an immediate DEVICE_HEALTH; no ACCESS_RESULT is emitted. The cloud sends it only to bridges that reported variant modbus-tcp; older bridges drop it as an unknown command. Additive after 0.1.1-alpha.",
   "type": "object",
   "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "expiresAt", "payload"],
   "additionalProperties": false,
@@ -44,7 +44,7 @@
           "type": "integer",
           "minimum": 50,
           "maximum": 10000,
-          "description": "Pulse length; the cloud sends 500. On modbus-tcp it is rounded up to whole 100 ms units (§3)."
+          "description": "Pulse length; the cloud sends 500. On modbus-tcp it is rounded up to whole 100 ms units (§3). A value outside 50–10000 is not fired (errorCode PULSE_OUT_OF_RANGE): the bridge never clamps it."
         }
       }
     }

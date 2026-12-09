@@ -127,10 +127,16 @@ Profile constants: `relays = 8`, `inputs = 8`, `pulseUnit = 100 ms`,
 
 Behaviour edged derives from the profile:
 
-1. **Pulse length.** `units = ceil(pulseMs / 100)`, clamped to
-   `[1, 0x7FFF]` (never shorter than requested). Backend `pulseMs` is
-   50–10000, so units are 1–100. The admin SHOULD hint that `modbus-tcp`
-   pulses round up to 100 ms.
+1. **Pulse length.** `units = ceil(pulseMs / 100)`, at least `1` (never
+   shorter than requested). Backend `pulseMs` is 50–10000, so units are
+   1–100. edged MUST refuse (not clamp) any pulse above **10000 ms**: the
+   open is not actuated and fails with `PULSE_OUT_OF_RANGE` (§6.4). The
+   module would otherwise hold the relay on for up to `0x7FFF` units
+   (54 min) on its own, beyond the reach of the periodic rest check (which
+   never cuts a pulse in flight, §6.2) — a gate held open by a corrupt AP
+   cache or a cloud bug. A pulse of `0` or less takes the plugin's existing
+   default (500 ms). The admin SHOULD hint that `modbus-tcp` pulses round up
+   to 100 ms.
 2. **Control mode.** On every (re)connect edged reads `0x1000`–`0x1007`; if
    any used relay (1..`relays`) is not Normal (`0`), it writes Normal with
    one `0x10` for those registers (write-if-different, to spare the module's
@@ -257,7 +263,11 @@ A bridge that fails to fetch the snapshot keeps its current config.
    heartbeat (§5). Codes: `UNSUPPORTED_SCHEMA`, `VARIANT_NOT_SUPPORTED`,
    `INVALID_ADDRESS`, `INVALID_PORT`, `INVALID_UNIT_ID`, `UNKNOWN_PROFILE`,
    `RELAYS_OUT_OF_RANGE`, `INPUTS_OUT_OF_RANGE`, `TIMEOUT_OUT_OF_RANGE`,
-   `POLL_OUT_OF_RANGE`, `MALFORMED`. `schemaVersion` is read first (higher
+   `POLL_OUT_OF_RANGE`, `IFACE_UNBOUND`, `MALFORMED`. `IFACE_UNBOUND`: a
+   `modbus-tcp` config while the local `COLMENA_MODBUS_IFACE` is the empty
+   string (no binding, simulator only): the cloud never gets an unbound
+   module socket, which could reach any host on the bridge's LAN (§6.1).
+   `schemaVersion` is read first (higher
    than 1 → `UNSUPPORTED_SCHEMA` whatever else the object holds); any JSON
    shape or type error (not an object, a required member missing, a wrong
    JSON type, a non-integer number, `revision` < 1, `variant` outside
@@ -291,7 +301,22 @@ A bridge that fails to fetch the snapshot keeps its current config.
    plan runs, `rejectedCode = CORRUPT_LOCAL_CONFIG`), never fatal: a crash
    loop would cut the bridge off from the cloud that can fix it. On
    `modbus-tcp` from the cloud file, `COLMENA_MODBUS_IFACE` still comes
-   from `hardware.env` (default `colmena-io`).
+   from `hardware.env` (default `colmena-io`); a cloud file on `modbus-tcp`
+   with that key set to the empty string is ignored the same way
+   (`rejectedCode = IFACE_UNBOUND`).
+   **GPIO relays of a CM4 stay held at rest.** When the bootstrap variant is
+   `cm4-gpio` and the effective variant is `modbus-tcp` (cloud file), edged
+   MUST still build the bootstrap GPIO relay `OutputBank` from
+   `hardware.env` and call its `Rest` at startup, before any command is
+   handled, exactly as on `cm4-gpio`, and keep the lines requested at the
+   de-energized level for its lifetime; it never calls `Set(true)` on them
+   and they are not reachable by any command. Reason: the D-261 relay board
+   stays wired to those pins, the kernel keeps a released output at its
+   last level (a relay energized when a previous edged died mid-pulse stays
+   energized), and on active-low boards an undriven pin means **energized**
+   from power-on. If the GPIO chip is unavailable this is logged and does
+   not block the Modbus plan. The GPIO input bank is not read on
+   `modbus-tcp`.
 6. **Wipe/decommission** (WIPE, self-revoke, factory reset, re-pair purge)
    deletes `io-controller.json` together with the policy cache, so a unit
    re-paired to another tenant starts from its bootstrap.
@@ -410,7 +435,11 @@ Rules:
   `AmbientCapabilities=CAP_NET_RAW` + `CapabilityBoundingSet=CAP_NET_RAW`
   shipped by the image/package, never a wider capability.
 - Interface missing → `IFACE_MISSING`; bind failure → `BIND_FAILED`. Both
-  are runtime (module disconnected), not startup errors.
+  are runtime (module disconnected), not startup errors. edged MUST NOT fall
+  back to an unbound socket on either: the dial fails and is retried with
+  the normal backoff. The only unbound dial is the empty-`IFACE` simulator
+  case, which is loopback-only (§2.2) and never applies to a cloud config
+  (`IFACE_UNBOUND`, §4.3).
 - edged SHOULD check at each connect that `COLMENA_MODBUS_IFACE` carries no
   default route and log a warning (`ISOLATION_DEFAULT_ROUTE`) when it does;
   it does not refuse to run (the installer enforces isolation, §9).
@@ -428,7 +457,16 @@ Rules:
   - every 60 s: `FC01` read-back; for each used relay that reads ON and has
     **no pulse in flight** (§6.3), `FC05 <addr> = 0x0000`. It MUST NOT cut a
     pulse in flight, so it never uses the all-off coil while any pulse is
-    running.
+    running. The in-flight test and the off write for a relay MUST be made
+    while holding that relay's driver-level lock, the same lock `PulseFor`
+    takes and keeps for the pulse duration, so a pulse that starts between
+    the read-back and the write is never cut and a pulse never starts
+    between the test and the write. In-flight tracking lives in the driver,
+    not only in the plugin, so a `RELAY_TEST` or `edged io` pulse counts
+    too.
+  - an all-off on (re)connect does cut a pulse that was in flight when the
+    link dropped; that is the fail-closed direction and is accepted (the
+    flash-on is never re-issued, §6.3).
   - on adapter close (shutdown, config restart): all off, best effort.
 - `GPIO`/`piTest` variants keep their current behaviour (no periodic rest).
 
@@ -454,7 +492,8 @@ Rules:
   allowed. So if `PulseFor` fails (timeout, exception, disconnected) the open
   fails and is reported; `Set(true)` + sleep + `Set(false)` can never run
   from the host. A timed-out flash-on is **not retried** (it may have been
-  applied).
+  applied). `PulseFor` with `d` above 10000 ms fails with
+  `PULSE_OUT_OF_RANGE` without any Modbus request (§3).
 - An open that arrives while the module is not connected/ready fails at
   once (`MODULE_DISCONNECTED`); it is never queued.
 - GPIO and piTest drivers do not implement `TimedPulser`: unchanged.
@@ -465,7 +504,8 @@ Rules:
 actuation that did not fire (`relayFired: false`). Old backends ignore it.
 Codes: `MODULE_DISCONNECTED`, `MODULE_TIMEOUT`, `MODBUS_EXCEPTION_<hh>`,
 `IFACE_MISSING`, `BIND_FAILED`, `CONTROL_MODE_NOT_NORMAL`,
-`NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`, `SET_ON_FORBIDDEN`. The same codes
+`NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`, `PULSE_OUT_OF_RANGE`,
+`SET_ON_FORBIDDEN`. The same codes
 are used in `ioController.lastErrorCode` and `lastRelayTest.errorCode`.
 `schemas/events/access-result.schema.json` gains `relayError`.
 
@@ -549,6 +589,12 @@ Request:
   `noNc = "NC"` → `409 IO_CONFIG_NC_ACCESS_POINTS` (problem member
   `accessPointIds`). While an AP uses a `slotNumber` > `relays` or a
   `diInputNumber` > `inputs` → `409 IO_CONFIG_SLOT_IN_USE` (`accessPointIds`).
+- Concurrency: the save MUST lock the `edge_bridge` row (`SELECT … FOR
+  UPDATE`) before checking the bridge's access points, and the access-point
+  `POST/PATCH` of §7.3 MUST take the same row lock before reading the
+  bridge's configured variant, so a concurrent AP edit cannot slip an NC
+  or out-of-range AP past a config save (or the reverse). edged's refusal
+  (§4.3 step 7) remains the backstop.
 - Effects, in one transaction: persist with `revision = previous + 1`,
   `updatedAt/By`, `modulePasswordChangedAt`; write the audit row
   `BRIDGE_IO_CONFIG_UPDATED` (INFO, about the fraccionamiento, target
@@ -597,8 +643,13 @@ Command:
 }
 ```
 
-Bridge: enforces `expiresAt` (+ the OPEN_AP skew grace), then the plugin
-pulses `Relay_<slot>` with `PulseFor(500 ms)` (NO mode, no AP lookup). On
+Bridge: enforces `expiresAt` (+ the OPEN_AP skew grace) and deduplicates
+by `commandId` in the same idempotency cache as `OPEN_AP` (an SSE redelivery
+or reconnect replay MUST NOT click twice), then the plugin pulses
+`Relay_<slot>` with `PulseFor(payload.pulseMs)` (NO mode, no AP lookup),
+serialized with any other pulse on that relay. A `slot` above the configured
+`relays` is not fired (`SLOT_OUT_OF_RANGE`), and a `pulseMs` outside 50–10000
+is not fired (`PULSE_OUT_OF_RANGE`). On
 any variant other than `modbus-tcp` it does nothing and reports
 `errorCode = UNSUPPORTED_ON_VARIANT`. Result: `lastRelayTest` in an
 immediate heartbeat (§5). No `ACCESS_RESULT` (no access point). The admin
@@ -756,7 +807,8 @@ Merge/deploy order:
   `plugin.go`: prefer `PulseFor` in NO mode, NC/slot refusal on
   `modbus-tcp`, `RELAY_TEST` handling, `relayError` in results.
 - `cmd/edged/hardware.go`: plan from cloud file > env; `supportedVariants`;
-  build modbus adapters; I/O lock. `cmd/edged/main.go`: `io` subcommand
+  build modbus adapters; I/O lock; on a `cm4-gpio` bootstrap running
+  `modbus-tcp`, still build the GPIO relay bank and `Rest` it (§4.3 step 5). `cmd/edged/main.go`: `io` subcommand
   (new `cmd/edged/io_cli.go`), restart on config change.
 - `internal/core/types.go` (`CommandTypeIOConfigSync`,
   `CommandTypeRelayTest`, `Snapshot.IOController`, health members),

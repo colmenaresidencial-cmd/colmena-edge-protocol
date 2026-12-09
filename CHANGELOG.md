@@ -59,11 +59,18 @@ clouds ignore the new event members (see `docs/io-controller-modbus.md`).
   `relayFired: false`): `MODULE_DISCONNECTED`, `MODULE_TIMEOUT`,
   `MODBUS_EXCEPTION_<hh>`, `IFACE_MISSING`, `BIND_FAILED`,
   `CONTROL_MODE_NOT_NORMAL`, `NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`,
-  `SET_ON_FORBIDDEN`. Example
+  `PULSE_OUT_OF_RANGE`, `SET_ON_FORBIDDEN`. Example
   `examples/payloads/access-result-relay-error-modbus.json`.
 - Conformance `conformance/test-vectors/edge-side/io-controller-config/cases.json`:
-  cloud config validation and rejection codes, restart decision, pulse
-  rounding.
+  cloud config validation and rejection codes (including `IFACE_UNBOUND`
+  for an unbound local module socket), restart decision, pulse rounding and
+  the 10000 ms pulse cap (refused, never clamped).
+- Safety rules: a pulse above 10000 ms is refused on `modbus-tcp`; a CM4
+  running `modbus-tcp` still holds its GPIO relay lines at rest; the module
+  socket never falls back to unbound; the periodic rest check and
+  `PulseFor` share one per-relay lock; `RELAY_TEST` is deduplicated by
+  `commandId`; the backend locks the bridge row across the I/O config save
+  and access-point NC/slot checks.
 - `docs/bridge-request-signing.md`: normative request-signing v1 contract.
   Headers `X-Colmena-Timestamp`, `X-Colmena-Nonce` (16 random bytes,
   base64url) and `X-Colmena-Signature` over

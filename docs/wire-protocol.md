@@ -157,7 +157,8 @@ receivers MUST ignore members they do not know. The `reason` enum gains
 (`relayFired: false`) MAY carry `relayError`, a code saying why
 (`MODULE_DISCONNECTED`, `MODULE_TIMEOUT`, `MODBUS_EXCEPTION_<hh>`,
 `IFACE_MISSING`, `BIND_FAILED`, `CONTROL_MODE_NOT_NORMAL`,
-`NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`, `SET_ON_FORBIDDEN`); see
+`NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`, `PULSE_OUT_OF_RANGE`,
+`SET_ON_FORBIDDEN`); see
 [`io-controller-modbus.md` §6.4](io-controller-modbus.md#64-failure-reporting).
 Receivers MUST tolerate codes they do not know.
 
@@ -476,7 +477,9 @@ Schemas: [`schemas/commands/io-config-sync.schema.json`](../schemas/commands/io-
 
 A per-relay test click, sent only to bridges that reported `variant:
 "modbus-tcp"`, so an installer can click relays before any access point
-exists. `expiresAt` is `issuedAt + 10 s` and is enforced.
+exists. `expiresAt` is `issuedAt + 10 s` and is enforced; the bridge
+deduplicates it by `commandId` like `OPEN_AP`, and never fires a `slot`
+above its configured relays or a `pulseMs` outside 50–10000.
 
 ```json
 "payload": { "slot": 3, "pulseMs": 500 }

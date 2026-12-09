@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "I/O controller v1 (docs/io-controller-modbus.md). Three pure functions every bridge implementing the modbus-tcp variant MUST reproduce. (1) validateCloudConfig(config, supportedVariants): validates the `ioController` object of GET /v1/edge/snapshot (§4.1, §4.3 step 1); `expected.accepted` and `expected.rejectedCode` (null when accepted); when given, `expected.effectiveModbus` is the modbus member after defaults (§2.2). Each case has exactly one fault, so no check order is implied beyond this: schemaVersion is read first (a config with schemaVersion > 1 is UNSUPPORTED_SCHEMA whatever else it holds), a JSON shape or type error (non-object, missing required member, wrong JSON type, non-integer number, variant outside {cm4-gpio, modbus-tcp}, modbus present/absent against the variant) is MALFORMED, and a range error is the member's code. A rejected config is never persisted. (2) requiresRestart(persisted, config): given the persisted cloud config (null when none) and a newly accepted one, whether edged persists and restarts (§4.3 steps 2–4): the canonical form is every member except revision, with defaults applied. (3) pulseUnits(profile, pulseMs): flash-on value for waveshare-eth-relay (§3): ceil(pulseMs / 100) clamped to [1, 0x7FFF].",
+  "description": "I/O controller v1 (docs/io-controller-modbus.md). Three pure functions every bridge implementing the modbus-tcp variant MUST reproduce. (1) validateCloudConfig(config, supportedVariants, localIface): validates the `ioController` object of GET /v1/edge/snapshot (§4.1, §4.3 step 1); `expected.accepted` and `expected.rejectedCode` (null when accepted); `localIface` is the local COLMENA_MODBUS_IFACE (cases that omit it mean the default `colmena-io`; the empty string means an unbound simulator socket, so a modbus-tcp config is IFACE_UNBOUND); when given, `expected.effectiveModbus` is the modbus member after defaults (§2.2). Each case has exactly one fault, so no check order is implied beyond this: schemaVersion is read first (a config with schemaVersion > 1 is UNSUPPORTED_SCHEMA whatever else it holds), a JSON shape or type error (non-object, missing required member, wrong JSON type, non-integer number, variant outside {cm4-gpio, modbus-tcp}, modbus present/absent against the variant) is MALFORMED, and a range error is the member's code. A rejected config is never persisted. (2) requiresRestart(persisted, config): given the persisted cloud config (null when none) and a newly accepted one, whether edged persists and restarts (§4.3 steps 2–4): the canonical form is every member except revision, with defaults applied. (3) pulseUnits(profile, pulseMs): flash-on value for waveshare-eth-relay (§3): ceil(pulseMs / 100), at least 1, for pulseMs ≤ 10000; a pulseMs above 10000 is refused (`expected.refused` true, `expected.errorCode` PULSE_OUT_OF_RANGE, no Modbus request) and never clamped.",
   "cases": [
     {
       "name": "valid-modbus-full",
@@ -1363,6 +1363,55 @@
       }
     },
     {
+      "name": "iface-unbound",
+      "description": "The local COLMENA_MODBUS_IFACE is empty (loopback simulator): a cloud modbus-tcp config would get an unbound socket that can reach the bridge LAN, so it is refused.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "IFACE_UNBOUND"
+      },
+      "localIface": ""
+    },
+    {
+      "name": "iface-unbound-cm4-gpio-accepted",
+      "description": "The empty-interface rule only concerns modbus-tcp: a cm4-gpio config opens no module socket.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "cm4-gpio",
+        "modbus": null
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null
+      },
+      "localIface": ""
+    },
+    {
       "name": "restart-revision-only",
       "description": "Only revision differs: record appliedRevision, no restart (§4.3 step 2).",
       "function": "requiresRestart",
@@ -1673,25 +1722,25 @@
       }
     },
     {
-      "name": "pulse-3276700ms",
-      "description": "Exact multiple of 100 ms.",
+      "name": "pulse-10001ms",
+      "description": "Above the 10000 ms contract maximum: refused, never clamped (the module would hold the relay on beyond the periodic rest check).",
       "function": "pulseUnits",
       "profile": "waveshare-eth-relay",
-      "pulseMs": 3276700,
+      "pulseMs": 10001,
       "expected": {
-        "units": 32767,
-        "registerValueHex": "0x7FFF"
+        "refused": true,
+        "errorCode": "PULSE_OUT_OF_RANGE"
       }
     },
     {
       "name": "pulse-3276800ms",
-      "description": "Clamped to pulseMaxUnits 0x7FFF.",
+      "description": "Far above the maximum (would be 0x7FFF units, 54 min): refused, never clamped.",
       "function": "pulseUnits",
       "profile": "waveshare-eth-relay",
       "pulseMs": 3276800,
       "expected": {
-        "units": 32767,
-        "registerValueHex": "0x7FFF"
+        "refused": true,
+        "errorCode": "PULSE_OUT_OF_RANGE"
       }
     }
   ]

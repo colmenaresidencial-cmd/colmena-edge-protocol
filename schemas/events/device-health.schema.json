@@ -132,7 +132,7 @@
     },
     "ioErrorCode": {
       "type": "string",
-      "description": "Module / relay failure code (io-controller-modbus.md §6.4): MODULE_DISCONNECTED, MODULE_TIMEOUT, MODBUS_EXCEPTION_<hh> (exception code in two uppercase hex digits, e.g. MODBUS_EXCEPTION_02), IFACE_MISSING, BIND_FAILED, CONTROL_MODE_NOT_NORMAL, NC_NOT_SUPPORTED, SLOT_OUT_OF_RANGE, SET_ON_FORBIDDEN, and UNSUPPORTED_ON_VARIANT for RELAY_TEST. Receivers MUST tolerate codes they do not know.",
+      "description": "Module / relay failure code (io-controller-modbus.md §6.4): MODULE_DISCONNECTED, MODULE_TIMEOUT, MODBUS_EXCEPTION_<hh> (exception code in two uppercase hex digits, e.g. MODBUS_EXCEPTION_02), IFACE_MISSING, BIND_FAILED, CONTROL_MODE_NOT_NORMAL, NC_NOT_SUPPORTED, SLOT_OUT_OF_RANGE, PULSE_OUT_OF_RANGE, SET_ON_FORBIDDEN, and UNSUPPORTED_ON_VARIANT for RELAY_TEST. Receivers MUST tolerate codes they do not know.",
       "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
     },
     "ioControllerHealth": {
@@ -168,11 +168,12 @@
             "INPUTS_OUT_OF_RANGE",
             "TIMEOUT_OUT_OF_RANGE",
             "POLL_OUT_OF_RANGE",
+            "IFACE_UNBOUND",
             "MALFORMED",
             "CORRUPT_LOCAL_CONFIG",
             null
           ],
-          "description": "Why the last cloud config was refused (§4.3); null when none since start. CORRUPT_LOCAL_CONFIG: the persisted cloud file did not parse or validate at startup, so the bootstrap plan runs."
+          "description": "Why the last cloud config was refused (§4.3); null when none since start. CORRUPT_LOCAL_CONFIG: the persisted cloud file did not parse or validate at startup, so the bootstrap plan runs. IFACE_UNBOUND: a modbus-tcp config while the local COLMENA_MODBUS_IFACE is empty (unbound simulator socket), never applied from the cloud."
         },
         "profile": {
           "type": "string",
