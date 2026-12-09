@@ -1,0 +1,34 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "3f2e1d0c-9b8a-4c7d-8e6f-5a4b3c2d1e0f",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-09T18:10:00.912Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 412,
+    "pendingBufferedEvents": 0,
+    "localIp": "192.168.1.50",
+    "variant": "modbus-tcp",
+    "supportedVariants": ["cm4-gpio", "modbus-tcp"],
+    "ioController": {
+      "configSource": "CLOUD",
+      "appliedRevision": 7,
+      "rejectedRevision": null,
+      "rejectedCode": null,
+      "profile": "waveshare-eth-relay",
+      "connected": true,
+      "lastGoodReadAt": "2026-12-09T18:10:00.811Z",
+      "firmware": "V2.00",
+      "lastErrorCode": null,
+      "lastRelayTest": {
+        "commandId": "0c7e5d2a-6b1f-4f3e-9a8d-2b4c6e8f0a1b",
+        "slot": 3,
+        "fired": true,
+        "errorCode": null,
+        "at": "2026-12-09T18:10:00.734Z"
+      }
+    }
+  }
+}

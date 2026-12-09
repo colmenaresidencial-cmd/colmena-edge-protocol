@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/device-health.schema.json",
   "title": "DEVICE_HEALTH event",
-  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha. Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
+  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha and the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
   "type": "object",
   "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
   "additionalProperties": false,
@@ -70,8 +70,189 @@
           "type": "integer",
           "minimum": 0,
           "description": "Added in 0.1.1-alpha. Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when uptimeSeconds drops."
+        },
+        "variant": {
+          "$ref": "#/$defs/variant",
+          "description": "I/O controller v1 (io-controller-modbus.md §5), additive. Effective hardware variant edged is running. Absent: the bridge does not implement the I/O controller contract."
+        },
+        "supportedVariants": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/variant" },
+          "description": "I/O controller v1 (§2.3), additive. Variants this host can run, computed once at startup from the bootstrap variant: revpi-connect4 → [revpi-connect4]; cm4-gpio → [cm4-gpio, modbus-tcp]; modbus-tcp → [modbus-tcp]. A virtual bridge reports its resolved variant only. The cloud refuses to save an I/O config for a bridge that never reported it (409 BRIDGE_FIRMWARE_TOO_OLD)."
+        },
+        "ioController": {
+          "$ref": "#/$defs/ioControllerHealth"
         }
-      }
+      },
+      "allOf": [
+        {
+          "description": "The module members of ioController are only meaningful on modbus-tcp: they are omitted on every other variant.",
+          "if": {
+            "required": ["variant"],
+            "properties": { "variant": { "not": { "const": "modbus-tcp" } } }
+          },
+          "then": {
+            "properties": {
+              "ioController": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["profile"] },
+                    { "required": ["connected"] },
+                    { "required": ["lastGoodReadAt"] },
+                    { "required": ["firmware"] },
+                    { "required": ["lastErrorCode"] }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "description": "On modbus-tcp the bridge always reports which profile it runs and whether the module is connected and ready.",
+          "if": {
+            "required": ["variant"],
+            "properties": { "variant": { "const": "modbus-tcp" } }
+          },
+          "then": {
+            "required": ["ioController"],
+            "properties": {
+              "ioController": { "required": ["profile", "connected", "lastGoodReadAt", "lastErrorCode"] }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "variant": {
+      "type": "string",
+      "enum": ["revpi-connect4", "cm4-gpio", "modbus-tcp"]
+    },
+    "ioErrorCode": {
+      "type": "string",
+      "description": "Module / relay failure code (io-controller-modbus.md §6.4): MODULE_DISCONNECTED, MODULE_TIMEOUT, MODBUS_EXCEPTION_<hh> (exception code in two uppercase hex digits, e.g. MODBUS_EXCEPTION_02), IFACE_MISSING, BIND_FAILED, CONTROL_MODE_NOT_NORMAL, NC_NOT_SUPPORTED, SLOT_OUT_OF_RANGE, SET_ON_FORBIDDEN, and UNSUPPORTED_ON_VARIANT for RELAY_TEST. Receivers MUST tolerate codes they do not know.",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "ioControllerHealth": {
+      "type": "object",
+      "description": "I/O controller v1 (io-controller-modbus.md §5), additive. Sent on every variant by an edged that implements the contract. A bridge sends an extra DEVICE_HEALTH at once (at most one extra per 5 s) when `connected` changes, when a cloud config is applied or rejected, and after a RELAY_TEST completes. Module health does not change the bridge `status` in v1.",
+      "required": ["configSource", "appliedRevision", "rejectedRevision", "rejectedCode"],
+      "properties": {
+        "configSource": {
+          "type": "string",
+          "enum": ["CLOUD", "LOCAL"],
+          "description": "CLOUD: running from the persisted cloud file (io-controller.json). LOCAL: running the bootstrap plan (hardware.env / autodetect / default)."
+        },
+        "appliedRevision": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Revision of the cloud config running now; null when configSource is LOCAL."
+        },
+        "rejectedRevision": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Revision of the last cloud config refused since start (§4.3); null when none, or when the refused config had no readable revision (CORRUPT_LOCAL_CONFIG)."
+        },
+        "rejectedCode": {
+          "type": ["string", "null"],
+          "enum": [
+            "UNSUPPORTED_SCHEMA",
+            "VARIANT_NOT_SUPPORTED",
+            "INVALID_ADDRESS",
+            "INVALID_PORT",
+            "INVALID_UNIT_ID",
+            "UNKNOWN_PROFILE",
+            "RELAYS_OUT_OF_RANGE",
+            "INPUTS_OUT_OF_RANGE",
+            "TIMEOUT_OUT_OF_RANGE",
+            "POLL_OUT_OF_RANGE",
+            "MALFORMED",
+            "CORRUPT_LOCAL_CONFIG",
+            null
+          ],
+          "description": "Why the last cloud config was refused (§4.3); null when none since start. CORRUPT_LOCAL_CONFIG: the persisted cloud file did not parse or validate at startup, so the bootstrap plan runs."
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "modbus-tcp only. Register profile in use (e.g. waveshare-eth-relay)."
+        },
+        "connected": {
+          "type": "boolean",
+          "description": "modbus-tcp only. TCP up AND module ready (every used relay in control mode Normal)."
+        },
+        "lastGoodReadAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "modbus-tcp only. Last successful Modbus response of any kind; null if none since start."
+        },
+        "firmware": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "modbus-tcp only. Module firmware as `V<major>.<minor:02>` (e.g. V2.00); omitted when unknown."
+        },
+        "lastErrorCode": {
+          "description": "modbus-tcp only. Last module error since the last good read; null when healthy.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/ioErrorCode" }
+          ]
+        },
+        "lastRelayTest": {
+          "type": "object",
+          "description": "Outcome of the last RELAY_TEST (§7.4); omitted when none since start.",
+          "required": ["commandId", "slot", "fired", "errorCode", "at"],
+          "properties": {
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "slot": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "fired": {
+              "type": "boolean",
+              "description": "True iff the module acknowledged the local pulse."
+            },
+            "errorCode": {
+              "oneOf": [
+                { "type": "null" },
+                { "$ref": "#/$defs/ioErrorCode" }
+              ],
+              "description": "Null when fired; else why not (UNSUPPORTED_ON_VARIANT on any variant other than modbus-tcp)."
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "fired": { "const": true } }, "required": ["fired"] },
+              "then": { "properties": { "errorCode": { "type": "null" } } },
+              "else": { "properties": { "errorCode": { "type": "string" } } }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "configSource": { "const": "LOCAL" } }, "required": ["configSource"] },
+          "then": { "properties": { "appliedRevision": { "type": "null" } } },
+          "else": { "properties": { "appliedRevision": { "type": "integer" } } }
+        },
+        {
+          "description": "rejectedRevision without a rejectedCode is meaningless.",
+          "if": { "properties": { "rejectedRevision": { "type": "integer" } }, "required": ["rejectedRevision"] },
+          "then": { "properties": { "rejectedCode": { "type": "string" } } }
+        }
+      ]
     }
   }
 }

@@ -153,6 +153,14 @@ receivers MUST ignore members they do not know. The `reason` enum gains
 `NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE` (§7.5). The schema is
 [`schemas/events/access-result.schema.json`](../schemas/events/access-result.schema.json).
 
+**I/O controller field (additive).** An actuation that did not fire
+(`relayFired: false`) MAY carry `relayError`, a code saying why
+(`MODULE_DISCONNECTED`, `MODULE_TIMEOUT`, `MODBUS_EXCEPTION_<hh>`,
+`IFACE_MISSING`, `BIND_FAILED`, `CONTROL_MODE_NOT_NORMAL`,
+`NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`, `SET_ON_FORBIDDEN`); see
+[`io-controller-modbus.md` §6.4](io-controller-modbus.md#64-failure-reporting).
+Receivers MUST tolerate codes they do not know.
+
 `eventId` is an opaque idempotency key (≤128 chars): a UUIDv4 for events the
 bridge decides itself, and `<commandId>-ack` for a relay plugin's
 acknowledgement of an `OPEN_AP`, so it is stable across buffer replays. A
@@ -219,6 +227,35 @@ The cloud SHOULD alert operators when an `ONLINE` bridge reports a
 `guestPassesSyncedAt` more than 2 minutes old: it is reachable but its pulls
 are failing, and it will fail closed once the cache passes `staleAfterSec`.
 
+**I/O controller fields (additive).** A bridge that implements
+[`io-controller-modbus.md`](io-controller-modbus.md) adds, on every variant:
+
+```json
+"payload": {
+  "variant": "revpi-connect4 | cm4-gpio | modbus-tcp",
+  "supportedVariants": ["cm4-gpio", "modbus-tcp"],
+  "ioController": {
+    "configSource": "CLOUD | LOCAL",
+    "appliedRevision": 7,
+    "rejectedRevision": null,
+    "rejectedCode": null,
+    "profile": "waveshare-eth-relay",
+    "connected": true,
+    "lastGoodReadAt": "ISO-8601 or null",
+    "firmware": "V2.00",
+    "lastErrorCode": null,
+    "lastRelayTest": { "commandId": "…", "slot": 3, "fired": true, "errorCode": null, "at": "ISO-8601" }
+  }
+}
+```
+
+`profile`, `connected`, `lastGoodReadAt`, `firmware` and `lastErrorCode`
+appear only on `modbus-tcp`. The bridge sends an extra `DEVICE_HEALTH` at
+once (at most one extra per 5 s) when `connected` changes, when a cloud
+config is applied or rejected, and after a `RELAY_TEST`. Module health does
+not change `status`. Full semantics in
+[`io-controller-modbus.md` §5](io-controller-modbus.md#5-heartbeat-additions-device_health).
+
 ### 2.4 `PAIR_HANDSHAKE`
 
 One-time event sent right after a successful pairing. Establishes the
@@ -232,7 +269,7 @@ Every command has the envelope:
 {
   "protocolVersion": "0.1.0-alpha",
   "commandId": "opaque string, ≤128 chars (a UUIDv4 for most commands)",
-  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION | GUEST_PASSES_SYNC | WIPE",
+  "commandType": "OPEN_AP | CREDENTIAL_UPSERT | CREDENTIAL_REVOKE | CONFIG_UPDATE | ACCESS_DECISION | GUEST_PASSES_SYNC | WIPE | IO_CONFIG_SYNC | RELAY_TEST",
   "issuedAt": "ISO-8601",
   "expiresAt": "ISO-8601 — edge SHOULD drop if past this",
   "payload": { /* per-type */ }
@@ -242,7 +279,8 @@ Every command has the envelope:
 The cloud emits these on the SSE channel as discrete `event:` blocks. The
 edge MUST acknowledge processing by emitting a corresponding `ACCESS_RESULT`
 (for operational commands) or a `COMMAND_ACK` health-style event (for
-config commands). Hints (`GUEST_PASSES_SYNC`) are not acknowledged.
+config commands). Hints (`GUEST_PASSES_SYNC`, `IO_CONFIG_SYNC`) are not
+acknowledged; `RELAY_TEST` reports through `DEVICE_HEALTH` (§3.9).
 
 A bridge MUST ignore a `commandType` it does not know (log and drop), and
 MUST treat `commandId` as an opaque string: it is not always a UUID.
@@ -410,6 +448,47 @@ key until the row is deleted (it no longer releases it when it dispatches a
 [`self-revoke-response.schema.json`](../schemas/edge/self-revoke-response.schema.json),
 [`self-revoke-problem.schema.json`](../schemas/edge/self-revoke-problem.schema.json).
 
+### 3.8 `IO_CONFIG_SYNC` (I/O controller v1)
+
+A data-less hint, like `GUEST_PASSES_SYNC`: the bridge's I/O controller
+config changed. On receipt the bridge re-runs its snapshot reconcile and
+reads the new top-level `ioController` member of the signed
+`GET /v1/edge/snapshot` (the config object, or `null` when the bridge has
+no cloud config; absent on old clouds).
+
+```json
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "ios:<bridgeId>:<revision>",
+  "commandType": "IO_CONFIG_SYNC",
+  "issuedAt": "ISO-8601",
+  "expiresAt": "ISO-8601 (optional, ~2 min)",
+  "payload": {}
+}
+```
+
+Validation, persistence and the adapter restart are specified in
+[`io-controller-modbus.md` §4](io-controller-modbus.md#4-cloud-io-config).
+Schemas: [`schemas/commands/io-config-sync.schema.json`](../schemas/commands/io-config-sync.schema.json),
+[`schemas/http/snapshot-io-controller.schema.json`](../schemas/http/snapshot-io-controller.schema.json).
+
+### 3.9 `RELAY_TEST` (I/O controller v1)
+
+A per-relay test click, sent only to bridges that reported `variant:
+"modbus-tcp"`, so an installer can click relays before any access point
+exists. `expiresAt` is `issuedAt + 10 s` and is enforced.
+
+```json
+"payload": { "slot": 3, "pulseMs": 500 }
+```
+
+The bridge pulses `Relay_<slot>` with the module's local pulse (never a
+host-timed on/off) and reports the outcome as `ioController.lastRelayTest`
+in an immediate `DEVICE_HEALTH` (§2.3); no `ACCESS_RESULT`. On any other
+variant it does nothing and reports `errorCode: "UNSUPPORTED_ON_VARIANT"`.
+See [`io-controller-modbus.md` §7.4](io-controller-modbus.md#74-per-relay-test-click-post-v1edgebridgesbridgeidio-controllertest-relay).
+Schema: [`schemas/commands/relay-test.schema.json`](../schemas/commands/relay-test.schema.json).
+
 ## 4. Authentication
 
 Every authenticated request carries:
@@ -440,7 +519,9 @@ Each vector is a `.json` file describing an input message, the expected
 state transition, and the expected output message. Vectors are versioned
 alongside the protocol — a `0.1.0-alpha` implementation passes the
 `v0.1.0-alpha` vectors. The guest-pass vectors (§7) apply to
-implementations that claim guest-pass support.
+implementations that claim guest-pass support; the I/O controller vectors
+(`edge-side/io-controller-config/`) apply to bridges that implement the
+`modbus-tcp` variant.
 
 ## 7. Guest passes (0.1.1-alpha)
 

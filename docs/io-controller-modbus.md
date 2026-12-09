@@ -234,6 +234,10 @@ source of truth and puts no hardware config in the command outbox. Old
 bridges drop the unknown command type and ignore the unknown snapshot
 member (`snapshotWire` is a struct with unknown members ignored).
 
+Schemas: [`schemas/http/snapshot-io-controller.schema.json`](../schemas/http/snapshot-io-controller.schema.json)
+(the member value, object or `null`),
+[`schemas/commands/io-config-sync.schema.json`](../schemas/commands/io-config-sync.schema.json).
+
 Snapshot member semantics on the bridge:
 
 | `ioController` in the snapshot | Bridge action |
@@ -253,8 +257,17 @@ A bridge that fails to fetch the snapshot keeps its current config.
    heartbeat (§5). Codes: `UNSUPPORTED_SCHEMA`, `VARIANT_NOT_SUPPORTED`,
    `INVALID_ADDRESS`, `INVALID_PORT`, `INVALID_UNIT_ID`, `UNKNOWN_PROFILE`,
    `RELAYS_OUT_OF_RANGE`, `INPUTS_OUT_OF_RANGE`, `TIMEOUT_OUT_OF_RANGE`,
-   `POLL_OUT_OF_RANGE`, `MALFORMED`.
-2. **Compare** the canonical form (all members except `revision`) with the
+   `POLL_OUT_OF_RANGE`, `MALFORMED`. `schemaVersion` is read first (higher
+   than 1 → `UNSUPPORTED_SCHEMA` whatever else the object holds); any JSON
+   shape or type error (not an object, a required member missing, a wrong
+   JSON type, a non-integer number, `revision` < 1, `variant` outside
+   `cm4-gpio`/`modbus-tcp`, `modbus` present or absent against the variant)
+   is `MALFORMED`; a value out of range is the member's code. An `address`
+   with leading zeros in an octet, a port suffix, a host name or IPv6 is
+   `INVALID_ADDRESS`. Locked in by
+   `conformance/test-vectors/edge-side/io-controller-config/cases.json`.
+2. **Compare** the canonical form (all members except `revision`, with the
+   §2.2 defaults applied to omitted `modbus` members) with the
    persisted one. Equal → only record `appliedRevision = revision`; no
    restart.
 3. **Persist** atomically to `/var/lib/colmena-edge/io-controller.json`
@@ -377,7 +390,9 @@ Rules:
   does not change the bridge status in v1.
 - Old backends ignore these members (unknown properties). The backend
   stores them by presence, like the guest-pass fields.
-- `schemas/events/device-health.schema.json` gains these members.
+- `schemas/events/device-health.schema.json` gains these members (module
+  members forbidden unless `variant` is `modbus-tcp`; `profile`,
+  `connected`, `lastGoodReadAt` and `lastErrorCode` required when it is).
 
 ## 6. edged runtime behaviour on `modbus-tcp`
 
@@ -590,6 +605,10 @@ immediate heartbeat (§5). No `ACCESS_RESULT` (no access point). The admin
 polls `GET .../io-controller` for up to 10 s and shows «Hizo clic» /
 the error. Old bridges drop the unknown command (the admin never offers it
 to them).
+
+Schema: [`schemas/commands/relay-test.schema.json`](../schemas/commands/relay-test.schema.json).
+`payload.pulseMs` is 50–10000 and the cloud sends 500; the bridge pulses
+for the value it receives.
 
 ### 7.5 Bridge list DTO
 

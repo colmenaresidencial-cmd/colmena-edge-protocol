@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-09T18:20:03.120Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 1015,
+    "pendingBufferedEvents": 0,
+    "variant": "modbus-tcp",
+    "supportedVariants": ["modbus-tcp"],
+    "ioController": {
+      "configSource": "LOCAL",
+      "appliedRevision": null,
+      "rejectedRevision": 9,
+      "rejectedCode": "INVALID_ADDRESS",
+      "profile": "waveshare-eth-relay",
+      "connected": false,
+      "lastGoodReadAt": "2026-12-09T18:19:41.005Z",
+      "lastErrorCode": "MODULE_TIMEOUT"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "revision": 7,
+  "variant": "modbus-tcp",
+  "modbus": {
+    "address": "192.168.50.2",
+    "port": 502,
+    "unitId": 1,
+    "profile": "waveshare-eth-relay",
+    "relays": 8,
+    "inputs": 8,
+    "timeoutMs": 300,
+    "pollMs": 100
+  }
+}

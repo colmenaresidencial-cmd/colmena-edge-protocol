@@ -27,8 +27,43 @@ carries an Ed25519 signature by the bridge key, so a leaked token alone can
 no longer impersonate a bridge (additive headers and problem codes; see
 `docs/bridge-request-signing.md`).
 
+I/O controller v1: a third bridge variant, `modbus-tcp`, lets edged drive a
+Modbus TCP I/O module (reference profile `waveshare-eth-relay`) from generic
+Linux or a CM4, configured from the admin through the cloud. Additive only:
+old bridges drop the new commands and ignore the new snapshot member, old
+clouds ignore the new event members (see `docs/io-controller-modbus.md`).
+
 ### Added
 
+- `docs/io-controller-modbus.md`: normative I/O controller v1 contract
+  (variant `modbus-tcp` and its `hardware.env` keys, the verified
+  `waveshare-eth-relay` register profile with the mandatory local flash-on
+  pulse, cloud I/O config, heartbeat additions, admin/backend API, RBAC,
+  NC rejection, presets, rollout order).
+- `GET /v1/edge/snapshot`: top-level `ioController` member (config object,
+  schema version 1, or `null`; absent on old clouds). Schema
+  `schemas/http/snapshot-io-controller.schema.json`; examples
+  `examples/payloads/snapshot-io-controller-*.json`.
+- Commands `IO_CONFIG_SYNC` (data-less hint, commandId
+  `ios:<bridgeId>:<revision>`) and `RELAY_TEST` (`{slot, pulseMs}`, expires
+  after 10 s, result via `DEVICE_HEALTH`): `wire-protocol.md` §3.8–§3.9,
+  schemas `schemas/commands/io-config-sync.schema.json` and
+  `schemas/commands/relay-test.schema.json`, examples
+  `examples/payloads/io-config-sync-hint.json` and `relay-test.json`.
+- `DEVICE_HEALTH` optional members `variant`, `supportedVariants` and
+  `ioController` (`configSource`, `appliedRevision`, `rejectedRevision`,
+  `rejectedCode`, and on `modbus-tcp` only `profile`, `connected`,
+  `lastGoodReadAt`, `firmware`, `lastErrorCode`; `lastRelayTest`).
+  Examples `examples/payloads/device-health-io-controller-*.json`.
+- `ACCESS_RESULT` optional member `relayError` (only with
+  `relayFired: false`): `MODULE_DISCONNECTED`, `MODULE_TIMEOUT`,
+  `MODBUS_EXCEPTION_<hh>`, `IFACE_MISSING`, `BIND_FAILED`,
+  `CONTROL_MODE_NOT_NORMAL`, `NC_NOT_SUPPORTED`, `SLOT_OUT_OF_RANGE`,
+  `SET_ON_FORBIDDEN`. Example
+  `examples/payloads/access-result-relay-error-modbus.json`.
+- Conformance `conformance/test-vectors/edge-side/io-controller-config/cases.json`:
+  cloud config validation and rejection codes, restart decision, pulse
+  rounding.
 - `docs/bridge-request-signing.md`: normative request-signing v1 contract.
   Headers `X-Colmena-Timestamp`, `X-Colmena-Nonce` (16 random bytes,
   base64url) and `X-Colmena-Signature` over
@@ -103,6 +138,9 @@ no longer impersonate a bridge (additive headers and problem codes; see
 
 ### Changed
 
+- Presets (`io-controller-modbus.md` §10): `MAG_LOCK` default pulse 4000 ms
+  and NO (was 3000 ms, NC on the backend); `ELECTRIC_STRIKE` 4000 ms (was
+  800 ms). Pre-fill only; stored access points keep their values.
 - Encoding rules: canonical spelling is a MUST for senders and receivers;
   `ts` in a signing string is its canonical decimal text (digits only, no
   leading zeros), rebuilt from the parsed integer.

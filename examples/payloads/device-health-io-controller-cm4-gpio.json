@@ -1,0 +1,21 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "5b4c3d2e-1f0a-4b9c-8d7e-6f5a4b3c2d1e",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-09T18:30:00Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 86512,
+    "pendingBufferedEvents": 0,
+    "variant": "cm4-gpio",
+    "supportedVariants": ["cm4-gpio", "modbus-tcp"],
+    "ioController": {
+      "configSource": "LOCAL",
+      "appliedRevision": null,
+      "rejectedRevision": null,
+      "rejectedCode": null
+    }
+  }
+}

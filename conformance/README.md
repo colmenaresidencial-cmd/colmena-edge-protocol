@@ -133,6 +133,21 @@ their exact text, so a lenient decoder would accept them: only strict decoding
 rejects them. The clock-skew and lookup rules of §3.3 are not part of these
 vectors.
 
+## I/O controller vectors
+
+For bridges that implement the `modbus-tcp` variant
+([io-controller-modbus.md](../docs/io-controller-modbus.md)):
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/edge-side/io-controller-config/cases.json` | edge | `validateCloudConfig`: which snapshot `ioController` objects are accepted and the `rejectedCode` of each refused one (§4.1, §4.3 step 1), defaults of omitted `modbus` members; `requiresRestart`: canonical comparison ignoring `revision` (§4.3 step 2); `pulseUnits`: `waveshare-eth-relay` flash-on value `ceil(pulseMs / 100)` clamped to `[1, 0x7FFF]` and the FC05 PDU (§3) |
+
+Every `validateCloudConfig` case has exactly one fault; `supportedVariants`
+is the host's set (§2.3). The cloud can reuse the same table for its own
+`PUT .../io-controller` validation, mapping bridge codes to its `422` field
+codes (§7.2); `UNKNOWN_PROFILE` and `VARIANT_NOT_SUPPORTED` cases are valid
+JSON Schema and are only caught by the profile catalogue and the host check.
+
 ## Running
 
 The reference runner lives in the `colmena-edge` repository. From there:

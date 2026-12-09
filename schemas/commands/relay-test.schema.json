@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/relay-test.schema.json",
+  "title": "RELAY_TEST command",
+  "description": "Cloud → Edge per-relay test click, dispatched by POST /v1/edge/bridges/{bridgeId}/io-controller/test-relay (io-controller-modbus.md §7.4) so an installer can click relays before any access point exists. The bridge enforces expiresAt (plus the OPEN_AP skew grace), then pulses Relay_<slot> in NO mode with the module's local pulse (TimedPulser.PulseFor), with no access-point lookup and no host-timed fallback. On any variant other than modbus-tcp it does nothing and reports errorCode UNSUPPORTED_ON_VARIANT. The result travels as `ioController.lastRelayTest` in an immediate DEVICE_HEALTH; no ACCESS_RESULT is emitted. The cloud sends it only to bridges that reported variant modbus-tcp; older bridges drop it as an unknown command. Additive after 0.1.1-alpha.",
+  "type": "object",
+  "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "expiresAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A UUIDv4 from the cloud, echoed as lastRelayTest.commandId. Opaque to the bridge."
+    },
+    "commandType": {
+      "type": "string",
+      "const": "RELAY_TEST"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "issuedAt + 10 s. A test click that arrives late is dropped, never fired."
+    },
+    "payload": {
+      "type": "object",
+      "required": ["slot", "pulseMs"],
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "Relay channel, 1–configured relays. A slot above the bridge's configured relays is not fired (errorCode SLOT_OUT_OF_RANGE)."
+        },
+        "pulseMs": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 10000,
+          "description": "Pulse length; the cloud sends 500. On modbus-tcp it is rounded up to whole 100 ms units (§3)."
+        }
+      }
+    }
+  }
+}

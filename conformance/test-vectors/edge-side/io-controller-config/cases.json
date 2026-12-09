@@ -1,0 +1,1698 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "I/O controller v1 (docs/io-controller-modbus.md). Three pure functions every bridge implementing the modbus-tcp variant MUST reproduce. (1) validateCloudConfig(config, supportedVariants): validates the `ioController` object of GET /v1/edge/snapshot (§4.1, §4.3 step 1); `expected.accepted` and `expected.rejectedCode` (null when accepted); when given, `expected.effectiveModbus` is the modbus member after defaults (§2.2). Each case has exactly one fault, so no check order is implied beyond this: schemaVersion is read first (a config with schemaVersion > 1 is UNSUPPORTED_SCHEMA whatever else it holds), a JSON shape or type error (non-object, missing required member, wrong JSON type, non-integer number, variant outside {cm4-gpio, modbus-tcp}, modbus present/absent against the variant) is MALFORMED, and a range error is the member's code. A rejected config is never persisted. (2) requiresRestart(persisted, config): given the persisted cloud config (null when none) and a newly accepted one, whether edged persists and restarts (§4.3 steps 2–4): the canonical form is every member except revision, with defaults applied. (3) pulseUnits(profile, pulseMs): flash-on value for waveshare-eth-relay (§3): ceil(pulseMs / 100) clamped to [1, 0x7FFF].",
+  "cases": [
+    {
+      "name": "valid-modbus-full",
+      "description": "Reference config of io-controller-modbus.md §4.1 on a CM4 host.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-modbus-on-modbus-host",
+      "description": "Same config on a host whose bootstrap variant is modbus-tcp.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-modbus-defaults",
+      "description": "Only address given: every other member takes its §2.2 default.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 3,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2"
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-cm4-gpio-modbus-null",
+      "description": "cm4-gpio with modbus null.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "cm4-gpio",
+        "modbus": null
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null
+      }
+    },
+    {
+      "name": "valid-cm4-gpio-modbus-absent",
+      "description": "cm4-gpio with modbus absent.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "cm4-gpio"
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null
+      }
+    },
+    {
+      "name": "valid-unknown-member-ignored",
+      "description": "Additive members unknown to the reader are ignored (§4.5), at the top level and inside modbus.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100,
+          "futureOption": true
+        },
+        "futureTopLevel": {
+          "x": 1
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-link-local",
+      "description": "169.254/16 is allowed.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "169.254.10.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "169.254.10.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-rfc1918-10",
+      "description": "10/8 is allowed.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "10.20.30.40",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "10.20.30.40",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-rfc1918-172-16",
+      "description": "172.16/12 lower bound.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "172.16.0.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "172.16.0.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-rfc1918-172-31",
+      "description": "172.16/12 upper bound.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "172.31.255.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "172.31.255.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      }
+    },
+    {
+      "name": "valid-bounds-low",
+      "description": "Lowest accepted value of every ranged member; inputs 0 disables the input loop.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 1,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 1,
+          "inputs": 0,
+          "timeoutMs": 100,
+          "pollMs": 50
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 1,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 1,
+          "inputs": 0,
+          "timeoutMs": 100,
+          "pollMs": 50
+        }
+      }
+    },
+    {
+      "name": "valid-bounds-high",
+      "description": "Highest accepted value of every ranged member.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 65535,
+          "unitId": 247,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 2000,
+          "pollMs": 1000
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "rejectedCode": null,
+        "effectiveModbus": {
+          "address": "192.168.50.2",
+          "port": 65535,
+          "unitId": 247,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 2000,
+          "pollMs": 1000
+        }
+      }
+    },
+    {
+      "name": "schema-version-2",
+      "description": "A higher schemaVersion is never applied, whatever its other members.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 2,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "somethingNew": 1
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "UNSUPPORTED_SCHEMA"
+      }
+    },
+    {
+      "name": "schema-version-missing",
+      "description": "schemaVersion is required.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "revision-zero",
+      "description": "revision is an integer >= 1.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 0,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "revision-missing",
+      "description": "revision is required.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "variant-unknown",
+      "description": "variant outside {cm4-gpio, modbus-tcp} is a shape error.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "foo",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "variant-revpi-from-cloud",
+      "description": "revpi-connect4 is never set from the cloud (§4.1): shape error, even on a RevPi host.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "revpi-connect4"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 2,
+        "variant": "revpi-connect4"
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "modbus-missing",
+      "description": "modbus is required for modbus-tcp.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp"
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "modbus-null-for-modbus-tcp",
+      "description": "modbus null for modbus-tcp.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": null
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "modbus-present-for-cm4-gpio",
+      "description": "modbus MUST be absent or null when variant is not modbus-tcp.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "cm4-gpio",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "port-not-integer",
+      "description": "A member of the wrong JSON type is a shape error, not a range error.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": "502",
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "relays-fractional",
+      "description": "Integers only.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 4.5,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "not-an-object",
+      "description": "The config is a JSON object.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": [
+        1,
+        2,
+        3
+      ],
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "MALFORMED"
+      }
+    },
+    {
+      "name": "variant-not-supported-on-modbus-host",
+      "description": "A modbus-tcp host cannot switch to cm4-gpio.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 4,
+        "variant": "cm4-gpio"
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "VARIANT_NOT_SUPPORTED"
+      }
+    },
+    {
+      "name": "variant-not-supported-on-revpi",
+      "description": "A RevPi host ignores cloud I/O config (§4.4): a valid modbus-tcp config is refused.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "revpi-connect4"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "VARIANT_NOT_SUPPORTED"
+      }
+    },
+    {
+      "name": "address-hostname",
+      "description": "IPv4 literal only, no DNS.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "modbus.local",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-public",
+      "description": "Public address.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "8.8.8.8",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-loopback-from-cloud",
+      "description": "Loopback is allowed only for the local simulator, never from the cloud.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "127.0.0.1",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-with-port",
+      "description": "The port is its own member.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2:502",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-leading-zero",
+      "description": "Leading zeros are ambiguous (octal) and rejected.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.050.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-172-32",
+      "description": "172.32/16 is outside 172.16/12.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "172.32.0.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-ipv6",
+      "description": "IPv6 is not supported in v1.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "fd00::2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-broadcast",
+      "description": "Limited broadcast.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "255.255.255.255",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-empty",
+      "description": "Empty string.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "port-zero",
+      "description": "Port 0.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 0,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_PORT"
+      }
+    },
+    {
+      "name": "port-too-high",
+      "description": "Port 65536.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 65536,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_PORT"
+      }
+    },
+    {
+      "name": "unit-id-broadcast",
+      "description": "Unit id 0 is broadcast.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 0,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_UNIT_ID"
+      }
+    },
+    {
+      "name": "unit-id-too-high",
+      "description": "Unit id 248.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 248,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_UNIT_ID"
+      }
+    },
+    {
+      "name": "profile-unknown",
+      "description": "Profile id not known to this edged build.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "acme-relay-16",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "UNKNOWN_PROFILE"
+      }
+    },
+    {
+      "name": "relays-zero",
+      "description": "At least one relay.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 0,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "RELAYS_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "relays-nine",
+      "description": "More than MaxPhysicalSlot (8).",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 9,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "RELAYS_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "inputs-negative",
+      "description": "Negative inputs.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": -1,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INPUTS_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "inputs-nine",
+      "description": "More than profile.inputs (8).",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 9,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INPUTS_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "timeout-too-low",
+      "description": "timeoutMs 99.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 99,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "TIMEOUT_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "timeout-too-high",
+      "description": "timeoutMs 2001.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 2001,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "TIMEOUT_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "poll-too-low",
+      "description": "pollMs 49.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 49
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "POLL_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "poll-too-high",
+      "description": "pollMs 1001.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 1001
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "POLL_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "restart-revision-only",
+      "description": "Only revision differs: record appliedRevision, no restart (§4.3 step 2).",
+      "function": "requiresRestart",
+      "persisted": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "restart": false,
+        "appliedRevision": 8
+      }
+    },
+    {
+      "name": "restart-defaults-equal-explicit",
+      "description": "Canonical form compares effective values: omitted members equal their explicit defaults.",
+      "function": "requiresRestart",
+      "persisted": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "config": {
+        "schemaVersion": 1,
+        "revision": 9,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2"
+        }
+      },
+      "expected": {
+        "restart": false,
+        "appliedRevision": 9
+      }
+    },
+    {
+      "name": "restart-member-changed",
+      "description": "Any member other than revision changes: persist and restart.",
+      "function": "requiresRestart",
+      "persisted": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 200
+        }
+      },
+      "expected": {
+        "restart": true,
+        "appliedRevision": 8
+      }
+    },
+    {
+      "name": "restart-variant-changed",
+      "description": "Variant change: persist and restart.",
+      "function": "requiresRestart",
+      "persisted": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "config": {
+        "schemaVersion": 1,
+        "revision": 8,
+        "variant": "cm4-gpio",
+        "modbus": null
+      },
+      "expected": {
+        "restart": true,
+        "appliedRevision": 8
+      }
+    },
+    {
+      "name": "restart-no-persisted",
+      "description": "No persisted cloud file (bootstrap plan running): a valid config always restarts.",
+      "function": "requiresRestart",
+      "persisted": null,
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.2",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "restart": true,
+        "appliedRevision": 7
+      }
+    },
+    {
+      "name": "pulse-wire-frame",
+      "description": "Flash-on of relay 3 for 500 ms: FC05, PDU address 0x0200 + (3-1), value = units. The wire PDU (function code, address, value) in hex.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 500,
+      "relay": 3,
+      "expected": {
+        "units": 5,
+        "registerValueHex": "0x0005",
+        "pdu": "05 02 02 00 05"
+      }
+    },
+    {
+      "name": "pulse-1ms",
+      "description": "Rounded up, never shorter than requested.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 1,
+      "expected": {
+        "units": 1,
+        "registerValueHex": "0x0001"
+      }
+    },
+    {
+      "name": "pulse-50ms",
+      "description": "Rounded up, never shorter than requested.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 50,
+      "expected": {
+        "units": 1,
+        "registerValueHex": "0x0001"
+      }
+    },
+    {
+      "name": "pulse-99ms",
+      "description": "Rounded up, never shorter than requested.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 99,
+      "expected": {
+        "units": 1,
+        "registerValueHex": "0x0001"
+      }
+    },
+    {
+      "name": "pulse-100ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 100,
+      "expected": {
+        "units": 1,
+        "registerValueHex": "0x0001"
+      }
+    },
+    {
+      "name": "pulse-101ms",
+      "description": "Rounded up, never shorter than requested.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 101,
+      "expected": {
+        "units": 2,
+        "registerValueHex": "0x0002"
+      }
+    },
+    {
+      "name": "pulse-500ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 500,
+      "expected": {
+        "units": 5,
+        "registerValueHex": "0x0005"
+      }
+    },
+    {
+      "name": "pulse-700ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 700,
+      "expected": {
+        "units": 7,
+        "registerValueHex": "0x0007"
+      }
+    },
+    {
+      "name": "pulse-800ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 800,
+      "expected": {
+        "units": 8,
+        "registerValueHex": "0x0008"
+      }
+    },
+    {
+      "name": "pulse-3000ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 3000,
+      "expected": {
+        "units": 30,
+        "registerValueHex": "0x001E"
+      }
+    },
+    {
+      "name": "pulse-4000ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 4000,
+      "expected": {
+        "units": 40,
+        "registerValueHex": "0x0028"
+      }
+    },
+    {
+      "name": "pulse-4001ms",
+      "description": "Rounded up, never shorter than requested.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 4001,
+      "expected": {
+        "units": 41,
+        "registerValueHex": "0x0029"
+      }
+    },
+    {
+      "name": "pulse-10000ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 10000,
+      "expected": {
+        "units": 100,
+        "registerValueHex": "0x0064"
+      }
+    },
+    {
+      "name": "pulse-3276700ms",
+      "description": "Exact multiple of 100 ms.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 3276700,
+      "expected": {
+        "units": 32767,
+        "registerValueHex": "0x7FFF"
+      }
+    },
+    {
+      "name": "pulse-3276800ms",
+      "description": "Clamped to pulseMaxUnits 0x7FFF.",
+      "function": "pulseUnits",
+      "profile": "waveshare-eth-relay",
+      "pulseMs": 3276800,
+      "expected": {
+        "units": 32767,
+        "registerValueHex": "0x7FFF"
+      }
+    }
+  ]
+}

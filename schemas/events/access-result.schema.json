@@ -94,11 +94,34 @@
           "type": ["string", "null"],
           "enum": ["ENTRY", "EXIT", null],
           "description": "Added in 0.1.1-alpha. Which way the presentation was for, as the bridge's local config binds the reader. A guest-pass reader is ENTRY-only in 0.1.x. Absent or null when the bridge does not know."
+        },
+        "relayError": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "description": "I/O controller v1 (io-controller-modbus.md §6.4), additive. Why an actuation did not fire, only with relayFired false: MODULE_DISCONNECTED, MODULE_TIMEOUT, MODBUS_EXCEPTION_<hh>, IFACE_MISSING, BIND_FAILED, CONTROL_MODE_NOT_NORMAL, NC_NOT_SUPPORTED, SLOT_OUT_OF_RANGE, SET_ON_FORBIDDEN. Absent or null when the relay fired or no actuation was attempted. Receivers MUST tolerate codes they do not know; old receivers ignore the member."
         }
       }
     }
   },
   "allOf": [
+    {
+      "description": "A relayError is only reported on an actuation that did not fire.",
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "relayError": { "type": "string" } },
+            "required": ["relayError"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": { "relayFired": { "const": false } }
+          }
+        }
+      }
+    },
     {
       "description": "A local guest-pass decision (method GUEST_QR, decisionSource EDGE_LOCAL) always names the guest, the code hash and the direction.",
       "if": {
