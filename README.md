@@ -66,6 +66,17 @@ docs/
                          revokes the bridge token in the cloud
                          (POST /v1/edge/self/revoke) and regenerates the key.
 
+  bridge-request-signing.md
+                         Normative contract of request signing v1: every
+                         bearer-authenticated bridge request is also
+                         Ed25519-signed, so a leaked token alone is useless.
+
+  io-controller-modbus.md
+                         Normative contract of I/O controller v1: the
+                         `modbus-tcp` bridge variant (generic Linux or CM4
+                         driving a Modbus TCP relay module), its cloud I/O
+                         config, heartbeat additions and RELAY_TEST.
+
   offline-semantics.md   What the Edge bridge guarantees when the cloud is
                          unreachable. Critical for access control —
                          operations must NOT fail closed.
@@ -77,7 +88,8 @@ schemas/
   events/                JSON Schema for every message edge → cloud.
   commands/              JSON Schema for every message cloud → edge.
   http/                  JSON Schema for bodies of the bridge pull
-                         endpoints (e.g. GET /v1/edge/guest-passes).
+                         endpoints (e.g. GET /v1/edge/guest-passes, the
+                         snapshot's ioController member).
   pairing/               JSON Schema for the pairing claim
                          (POST /v1/edge/claim request and responses).
   edge/                  JSON Schema for bridge-authenticated lifecycle calls
@@ -146,6 +158,8 @@ underneath.
 **You're a Colmena engineer working on the cloud or edge:**
 [`docs/wire-protocol.md`](docs/wire-protocol.md) is the source of truth.
 Cloud-side endpoint signatures and edge-side reactions must conform.
+For the `modbus-tcp` variant and the cloud-configured I/O controller, see
+[`docs/io-controller-modbus.md`](docs/io-controller-modbus.md).
 
 **You're auditing this protocol for compliance / pentest:**
 read [`docs/wire-protocol.md`](docs/wire-protocol.md) for the data

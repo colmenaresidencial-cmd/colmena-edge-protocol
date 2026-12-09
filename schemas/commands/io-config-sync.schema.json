@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/io-config-sync.schema.json",
+  "title": "IO_CONFIG_SYNC command",
+  "description": "Cloud → Edge hint that the bridge's I/O controller config changed (io-controller-modbus.md §4.2). It carries no config: the bridge re-runs its snapshot reconcile and reads `ioController` from the signed GET /v1/edge/snapshot. Not acknowledged. Losing a hint is harmless because the bridge also reconciles on every (re)connect. A bridge that does not implement the I/O controller contract drops it like any unknown command. Additive after 0.1.1-alpha.",
+  "type": "object",
+  "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^ios:[^:]+:[1-9][0-9]*$",
+      "description": "`ios:<bridgeId>:<revision>`, so the cloud outbox collapses duplicate hints for one saved revision. Opaque to the bridge: it MUST NOT parse it."
+    },
+    "commandType": {
+      "type": "string",
+      "const": "IO_CONFIG_SYNC"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Optional, about 2 minutes after issuedAt. A bridge MAY drop a hint received past it."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Reserved. Producers send `{}`; receivers MUST ignore any members."
+    }
+  }
+}

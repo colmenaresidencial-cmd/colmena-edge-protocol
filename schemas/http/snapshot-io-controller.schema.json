@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/http/snapshot-io-controller.schema.json",
+  "title": "GET /v1/edge/snapshot — ioController member",
+  "description": "Value of the top-level `ioController` member of the signed snapshot response (io-controller-modbus.md §4.1–§4.2): the bridge's cloud I/O controller config, schema version 1, or null when the bridge has no cloud config. An absent member (old cloud) means keep the current plan; null means delete the persisted cloud file and run the bootstrap plan; an object is validated and applied (§4.3). The object never carries a secret (§4.6) nor the binding interface (`COLMENA_MODBUS_IFACE` is local only, §2.2). Additive members MUST be ignored by readers that do not know them (§4.5). Added after 0.1.1-alpha, additive.",
+  "oneOf": [
+    { "type": "null" },
+    { "$ref": "#/$defs/ioControllerConfig" }
+  ],
+  "$defs": {
+    "ioControllerConfig": {
+      "type": "object",
+      "required": ["schemaVersion", "revision", "variant"],
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1,
+          "description": "Structure version. A bridge that sees a higher value MUST NOT apply it (rejectedCode UNSUPPORTED_SCHEMA) and keeps its current config. This schema describes version 1 only."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Assigned by the backend, +1 on every save of this bridge's config, never reused for a bridge row. Not part of the canonical form edged compares to decide whether to restart (§4.3 step 2)."
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["cm4-gpio", "modbus-tcp"],
+          "description": "`revpi-connect4` is never set from the cloud. A bridge applies it only when it is in its supportedVariants (§2.3), else rejectedCode VARIANT_NOT_SUPPORTED."
+        },
+        "modbus": {
+          "description": "Required object when variant is modbus-tcp; absent or null otherwise.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/modbus" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "variant": { "const": "modbus-tcp" } },
+            "required": ["variant"]
+          },
+          "then": {
+            "required": ["modbus"],
+            "properties": { "modbus": { "type": "object" } }
+          },
+          "else": {
+            "properties": { "modbus": { "type": "null" } }
+          }
+        }
+      ]
+    },
+    "modbus": {
+      "type": "object",
+      "description": "Same members and ranges as the hardware.env keys of io-controller-modbus.md §2.2, minus the interface. Every member but `address` may be omitted and takes its default; the cloud SHOULD send every member resolved.",
+      "required": ["address"],
+      "properties": {
+        "address": {
+          "type": "string",
+          "description": "IPv4 literal (dotted quad, no leading zeros, no port, no host name) in RFC 1918 (10/8, 172.16/12, 192.168/16) or 169.254/16. Loopback is never allowed from the cloud. Last octet 1–254 (`.0` and `.255` are refused as network/broadcast addresses, since the link prefix is unknown). Bridge rejection code INVALID_ADDRESS.",
+          "pattern": "^(10\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168|169\\.254)\\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.(25[0-4]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[1-9])$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 502,
+          "description": "Bridge rejection code INVALID_PORT."
+        },
+        "unitId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 247,
+          "default": 1,
+          "description": "Modbus unit id. 0 (broadcast) is rejected. Bridge rejection code INVALID_UNIT_ID."
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "default": "waveshare-eth-relay",
+          "description": "Register profile id known to the edged build (§3). Known ids today: `waveshare-eth-relay`. An unknown id is rejected by the bridge with UNKNOWN_PROFILE (not by this schema, so a newer cloud catalogue stays valid JSON)."
+        },
+        "relays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 8,
+          "description": "Used relays, 1–min(MaxPhysicalSlot, profile.relays). Bridge rejection code RELAYS_OUT_OF_RANGE."
+        },
+        "inputs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "default": 8,
+          "description": "Used inputs, 0–profile.inputs; 0 disables the input loop. Bridge rejection code INPUTS_OUT_OF_RANGE."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 2000,
+          "default": 300,
+          "description": "Per Modbus request (connect + write + read). Bridge rejection code TIMEOUT_OUT_OF_RANGE."
+        },
+        "pollMs": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 1000,
+          "default": 100,
+          "description": "Input poll interval. Bridge rejection code POLL_OUT_OF_RANGE."
+        },
+        "iface": false
+      }
+    }
+  }
+}

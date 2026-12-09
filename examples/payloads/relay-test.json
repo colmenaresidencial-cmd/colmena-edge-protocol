@@ -1,0 +1,11 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "0c7e5d2a-6b1f-4f3e-9a8d-2b4c6e8f0a1b",
+  "commandType": "RELAY_TEST",
+  "issuedAt": "2026-12-09T18:10:00.000Z",
+  "expiresAt": "2026-12-09T18:10:10.000Z",
+  "payload": {
+    "slot": 3,
+    "pulseMs": 500
+  }
+}

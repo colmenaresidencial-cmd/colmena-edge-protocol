@@ -1,0 +1,8 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "ios:8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa:7",
+  "commandType": "IO_CONFIG_SYNC",
+  "issuedAt": "2026-12-09T18:03:58.402Z",
+  "expiresAt": "2026-12-09T18:05:58.402Z",
+  "payload": {}
+}

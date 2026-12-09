@@ -1,0 +1,18 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f-ack",
+  "eventType": "ACCESS_RESULT",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-09T18:20:01.300-06:00",
+  "payload": {
+    "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+    "credentialId": null,
+    "method": "GUARD_TAP",
+    "granted": true,
+    "decisionSource": "GUARD_OVERRIDE",
+    "reason": "PLUGIN_ERROR",
+    "relayFired": false,
+    "openedAt": null,
+    "relayError": "MODULE_DISCONNECTED"
+  }
+}
