@@ -5,7 +5,10 @@ Status: normative for edged ≥ the release that ships it, backend, admin SPA, o
 Signature test vectors: [`conformance/test-vectors/common/claim-v1-signature.json`](../conformance/test-vectors/common/claim-v1-signature.json).
 
 Schemas: [`schemas/pairing/claim-request.schema.json`](../schemas/pairing/claim-request.schema.json),
-[`schemas/pairing/claim-response.schema.json`](../schemas/pairing/claim-response.schema.json).
+[`schemas/pairing/claim-response.schema.json`](../schemas/pairing/claim-response.schema.json),
+[`schemas/pairing/claim-problem.schema.json`](../schemas/pairing/claim-problem.schema.json).
+
+Shape test vectors: [`conformance/test-vectors/common/claim-v1-shape.json`](../conformance/test-vectors/common/claim-v1-shape.json).
 
 Supersedes the LAN `POST /admit` push described in [`pairing.md`](pairing.md) §3.
 
@@ -52,6 +55,11 @@ Encoding rules:
 - `publicKey` and `signature` are **base64url without padding** (RFC 4648 §5).
 - The decoded public key is exactly 32 bytes (Ed25519).
 - The decoded signature is exactly 64 bytes.
+- **Decoding is strict.** Receivers MUST reject padding (`=`), characters of the standard alphabet (`+`, `/`) and non-zero unused trailing bits, so each key and signature has exactly one valid spelling (43 and 86 characters). A rejected `bridgePublicKey` is `400 INVALID_PUBLIC_KEY` (§3.1); a rejected `publicKey` or `signature` is `400 INVALID_CLAIM` (§3.3). Lenient decoders are not enough: Java's `Base64.getUrlDecoder()` accepts padding and Go's `base64.RawURLEncoding` accepts non-zero trailing bits unless `.Strict()` is used. Re-encoding the decoded bytes and comparing with the input is a portable check.
+- The server stores the public key in that canonical spelling (or as the raw 32 bytes) and compares keys only in that form, for the `BRIDGE_KEY_IN_USE` uniqueness (§3.2) and the claim lookup (§3.3). It never normalises a non-canonical spelling into a canonical one; it rejects it.
+- `ts` is a plain JSON integer literal (no fraction, exponent or quotes) between 1 and 2^53 − 1. Receivers MUST reject anything else with `400 INVALID_CLAIM`. The verifier rebuilds the decimal text of `ts` for the signing string from the parsed integer (`Long.toString`, `strconv.FormatInt`), never from the raw JSON text.
+
+Shape vectors for these rules: [`conformance/test-vectors/common/claim-v1-shape.json`](../conformance/test-vectors/common/claim-v1-shape.json).
 
 ### 3.1 `POST /v1/edge/codes` (anonymous, existing; extended)
 
@@ -111,11 +119,11 @@ Request:
 
 The server checks, in this order:
 
-1. **Shape** (lengths and decoding). On failure return `400` `INVALID_CLAIM`.
+1. **Shape** (lengths, decoding and `ts`, per the encoding rules of §3). On failure return `400` `INVALID_CLAIM`.
 2. **Clock:** `|now − ts| ≤ 300 s`. On failure return `400` `CLAIM_CLOCK_SKEW` with body field `serverTime` (Unix seconds), so the bridge can correct its offset and retry.
 3. **Signature** verifies against `publicKey`. On failure return `401` `INVALID_CLAIM_SIGNATURE`.
 4. **Lookup** of the bridge whose `public_key = publicKey`:
-   - No such bridge, the bridge is revoked, or the key is only on unpaired code rows → `202` `{ "status": "PENDING" }`. The same response is used for every case, so the endpoint is not an oracle.
+   - No such bridge, the bridge is revoked, or the key is only on unpaired code rows → `202` `{ "status": "PENDING" }`. The same response is used for every case, so the endpoint is not an oracle: the body is exactly `{ "status": "PENDING" }`, with no other field.
    - The bridge is in pending-claim state, **or** it was claimed less than 15 minutes ago and has not yet authenticated any other call (lost-response recovery) → mint a fresh token, replacing the hash. Use the existing token format `<bridgeId>.<secret>` with BCrypt as today. Mark the bridge claimed (store `claimed_at`), delete the code rows for this key, write audit `BRIDGE_CLAIMED`, and return `200`:
 
 ```json
@@ -132,12 +140,14 @@ The server checks, in this order:
 
    - The bridge was already claimed more than 15 minutes ago, or has already authenticated → `409` `ALREADY_CLAIMED`. The bridge must be re-paired (revoke + new code).
 
+**Error bodies** are problem details (RFC 9457) carrying the code in the `code` member, as everywhere else in the API; schema: [`schemas/pairing/claim-problem.schema.json`](../schemas/pairing/claim-problem.schema.json). `CLAIM_CLOCK_SKEW` MUST also carry `serverTime`, the server clock as a JSON integer of Unix seconds.
+
 **Replay protection** comes from TLS plus the 300-second window. A replayed request inside that window can only re-deliver a token to whoever can already sign, so it is not a concern.
 
 **Rate limits** (per Cloud Run instance, reusing the existing limiter pattern):
 
 - 30 requests/min per client IP and 20 requests/min per `publicKey`.
-- Above that, return `429` with `Retry-After`.
+- Above that, return `429` with `Retry-After` in delta-seconds (a non-negative integer, RFC 9110 §10.2.3), never an HTTP-date.
 
 **Audit:**
 
@@ -206,6 +216,7 @@ The attack is detectable but not prevented. A later mitigation is a physical-pre
 
 - Signing every steady-state request with the bridge key (`X-Colmena-Signature`).
 - Forcing a rotate-token of already-paired bridges after rollout.
+- The guard tablet's local fallback (`POST /open` on the bridge's LAN API, [offline-semantics.md §6](offline-semantics.md#6-guard-override-during-outage)). It assumed the tablet held the bridge bearer token; under claim-v1 that token reaches only the bridge, and it MUST NOT be copied to a tablet or sent over the LAN. The fallback needs its own per-tablet credential, designed separately.
 - Setup-wizard (colmena-edge-image) hardening is in the same wave but tracked separately:
   - a server-side allowlist for `cloudBaseUrl` in `/api/finalize`;
   - the exposure of `/api/hardware/test-fire`.

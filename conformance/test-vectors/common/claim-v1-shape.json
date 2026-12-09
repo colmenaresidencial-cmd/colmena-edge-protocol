@@ -1,0 +1,206 @@
+{
+  "description": "Shape rules of claim-v1 (pairing-claim-v1.md §3 encoding rules, §3.1, §3.3 step 1). Each vector is a raw request body (kept as a string so number spellings survive any JSON parser) and the problem code the cloud MUST return. Evaluate with the server clock at `now` (Unix seconds), so the clock check passes wherever shape passes. Keys and signatures derive from the valid-1 seed of claim-v1-signature.json; where a malformed spelling is used, the signature is made over the signingString with that exact spelling, so only strict decoding rejects it. expectedCode is the problem `code`; an empty expectedCode means a success status.",
+  "now": 1765200000,
+  "vectors": [
+    {
+      "name": "valid-reference",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 202,
+      "expectedCode": "",
+      "note": "Canonical request (key and signature of claim-v1-signature.json valid-1). Passes every check; with no bridge bound to the key the lookup answers 202 {status: PENDING}. A runner that seeds a pending-claim bridge for this key gets 200 instead."
+    },
+    {
+      "name": "publicKey-padded",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"ts\":1765200000,\"signature\":\"hFg8iN6t0paxI3k76d-DhiN_kZ2JdJ9DbeTCifEz_PP_Z3PhsrAygH0YdBuX9oSINr6-vZ3BvZgqRuDbstAjAA\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "publicKey with '=' padding, signed over that exact string. Lenient decoders (Java getUrlDecoder) accept it; the verifier MUST reject it before checking the signature."
+    },
+    {
+      "name": "publicKey-standard-alphabet",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"PKIBdNNGkmEI3gWLFApfcw5mYoW6Z5hIcs61kFR1wcmASYx_Bihq3AMmL2HgsNPVwlcGZ-P2Y0SnLGrRGyPqBA\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "publicKey in the standard alphabet ('/' instead of '_'), signed over that exact string."
+    },
+    {
+      "name": "publicKey-noncanonical-trailing-bits",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbh\",\"ts\":1765200000,\"signature\":\"npZwheEzEWf0nEIvECEby-nrDrt_dNFUj15PaJu_dCrePNiCKu6wInX4eVLA5fGDnIRiGyvp4bYFzKo9wQLKBQ\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Last character 'h' instead of 'g': same 32 bytes under a non-strict decoder (Go RawURLEncoding without Strict()), signed over that exact string. MUST be rejected so each key has exactly one spelling."
+    },
+    {
+      "name": "publicKey-31-bytes",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMQ\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Decodes to 31 bytes."
+    },
+    {
+      "name": "publicKey-33-bytes",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbgA\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Decodes to 33 bytes."
+    },
+    {
+      "name": "publicKey-empty",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Empty string."
+    },
+    {
+      "name": "signature-padded",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw==\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Signature with '==' padding; the bytes are a valid signature."
+    },
+    {
+      "name": "signature-standard-alphabet",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv+Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV+5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Signature in the standard alphabet; the bytes are a valid signature."
+    },
+    {
+      "name": "signature-noncanonical-trailing-bits",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dx\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Last character 'x' instead of 'w': same 64 bytes (a valid signature) under a non-strict decoder."
+    },
+    {
+      "name": "signature-63-bytes",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Decodes to 63 bytes."
+    },
+    {
+      "name": "signature-65-bytes",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5DwA\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Decodes to 65 bytes."
+    },
+    {
+      "name": "ts-decimal-fraction",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000.0,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "ts written as 1765200000.0; the signature is valid for ts=1765200000. ts MUST be a plain JSON integer literal."
+    },
+    {
+      "name": "ts-exponent",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1.7652e9,\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "ts written with an exponent; the signature is valid for ts=1765200000."
+    },
+    {
+      "name": "ts-string",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":\"1765200000\",\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "ts as a JSON string."
+    },
+    {
+      "name": "ts-zero",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":0,\"signature\":\"kF8CgxVV-2yca1KajB_Yg8kMMzGejz4pGheXELQLrO6i0cX9I5TFt29cqjGJFoBNbeNrn43qfxdfTFr3o4WHDw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "ts below the minimum of 1."
+    },
+    {
+      "name": "ts-negative",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":-1765200000,\"signature\":\"jmI8odXePppvwNxOxglcDCw5OVzrYaS4GYzM_U7JEjSsvT5fb9h-lHsk3x-VECHyqdY9qc3ZrdxEWo3rqsCGCA\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Negative ts."
+    },
+    {
+      "name": "ts-missing",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"signature\":\"N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw\"}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Required field missing."
+    },
+    {
+      "name": "body-not-json",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "colmena",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_CLAIM",
+      "note": "Body is not JSON."
+    },
+    {
+      "name": "signature-over-reencoded-publicKey",
+      "endpoint": "POST /v1/edge/claim",
+      "body": "{\"publicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"ts\":1765200000,\"signature\":\"hFg8iN6t0paxI3k76d-DhiN_kZ2JdJ9DbeTCifEz_PP_Z3PhsrAygH0YdBuX9oSINr6-vZ3BvZgqRuDbstAjAA\"}",
+      "expectedStatus": 401,
+      "expectedCode": "INVALID_CLAIM_SIGNATURE",
+      "note": "The request carries the canonical publicKey but the signature covers a signingString built from its padded spelling. The verifier MUST build signingString from the exact publicKey string sent, so verification fails."
+    },
+    {
+      "name": "codes-publicKey-padded",
+      "endpoint": "POST /v1/edge/codes",
+      "body": "{\"bridgePublicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=\",\"capabilities\":[\"claim-v1\"]}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_PUBLIC_KEY",
+      "note": "bridgePublicKey with padding."
+    },
+    {
+      "name": "codes-publicKey-standard-alphabet",
+      "endpoint": "POST /v1/edge/codes",
+      "body": "{\"bridgePublicKey\":\"A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"capabilities\":[\"claim-v1\"]}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_PUBLIC_KEY",
+      "note": "bridgePublicKey in the standard alphabet."
+    },
+    {
+      "name": "codes-publicKey-noncanonical-trailing-bits",
+      "endpoint": "POST /v1/edge/codes",
+      "body": "{\"bridgePublicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbh\",\"capabilities\":[\"claim-v1\"]}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_PUBLIC_KEY",
+      "note": "bridgePublicKey with non-zero unused trailing bits."
+    },
+    {
+      "name": "codes-publicKey-31-bytes",
+      "endpoint": "POST /v1/edge/codes",
+      "body": "{\"bridgePublicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMQ\",\"capabilities\":[\"claim-v1\"]}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_PUBLIC_KEY",
+      "note": "bridgePublicKey decodes to 31 bytes."
+    },
+    {
+      "name": "codes-publicKey-33-bytes",
+      "endpoint": "POST /v1/edge/codes",
+      "body": "{\"bridgePublicKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbgA\",\"capabilities\":[\"claim-v1\"]}",
+      "expectedStatus": 400,
+      "expectedCode": "INVALID_PUBLIC_KEY",
+      "note": "bridgePublicKey decodes to 33 bytes."
+    }
+  ]
+}

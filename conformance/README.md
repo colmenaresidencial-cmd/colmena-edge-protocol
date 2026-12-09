@@ -117,11 +117,17 @@ bridges sign with them, the cloud verifies with them.
 | Vector | Side | Locks in |
 |---|---|---|
 | `test-vectors/common/claim-v1-signature.json` | both | `signingString`, base64url-without-padding encoding of `publicKey` and `signature`, and Ed25519 verification: a signer MUST reproduce every `valid: true` signature byte for byte (Ed25519 is deterministic); a verifier MUST accept every `valid: true` case and reject every `valid: false` case (tampered `ts`, signature by another key) |
+| `test-vectors/common/claim-v1-shape.json` | cloud | Strict encoding rules of §3 and §3.3 step 1: padded, standard-alphabet or non-canonical `publicKey`/`signature`, wrong decoded lengths and non-integer `ts` → `400 INVALID_CLAIM`; the same key spellings at `POST /v1/edge/codes` → `400 INVALID_PUBLIC_KEY`; a signature over a re-encoded `publicKey` → `401 INVALID_CLAIM_SIGNATURE` |
 
-This file is a `vectors` array rather than a `cases` table: each entry holds
+These files are `vectors` arrays rather than `cases` tables: each entry holds
 its own inputs and the boolean `valid`. `privateKeySeedHex` is the 32-byte
 RFC 8032 seed of a key made up for the tests; never use it on a real bridge.
-The clock-skew and lookup rules of §3.3 are not part of these vectors.
+In `claim-v1-shape.json` each `body` is the raw request body as a string, so
+number spellings such as `1765200000.0` reach the server unchanged; run them
+with the server clock at the file's `now`. Malformed spellings are signed over
+their exact text, so a lenient decoder would accept them: only strict decoding
+rejects them. The clock-skew and lookup rules of §3.3 are not part of these
+vectors.
 
 ## Running
 

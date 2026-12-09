@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/claim-problem.schema.json",
+  "title": "POST /v1/edge/claim — error response body",
+  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/claim, with the claim-v1 problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. A 429 carries no claim-specific code; its Retry-After header is delta-seconds (a non-negative integer, RFC 9110 §10.2.3), never an HTTP-date. See pairing-claim-v1.md §3.3.",
+  "type": "object",
+  "required": ["status", "code"],
+  "properties": {
+    "status": {
+      "type": "integer",
+      "enum": [400, 401, 409]
+    },
+    "code": {
+      "type": "string",
+      "enum": ["INVALID_CLAIM", "CLAIM_CLOCK_SKEW", "INVALID_CLAIM_SIGNATURE", "ALREADY_CLAIMED"],
+      "description": "400 INVALID_CLAIM: shape or encoding (pairing-claim-v1.md §3). 400 CLAIM_CLOCK_SKEW: |now - ts| > 300 s. 401 INVALID_CLAIM_SIGNATURE: the signature does not verify against publicKey. 409 ALREADY_CLAIMED: claimed more than 15 minutes ago or already authenticated; revoke and pair again."
+    },
+    "serverTime": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server clock in Unix seconds, as a JSON integer. Required with CLAIM_CLOCK_SKEW; the bridge stores offset = serverTime - localNow and signs later claims with localNow + offset."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "code": { "const": "CLAIM_CLOCK_SKEW" } }, "required": ["code"] },
+      "then": { "required": ["serverTime"], "properties": { "status": { "const": 400 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INVALID_CLAIM" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 400 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "INVALID_CLAIM_SIGNATURE" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 401 } } }
+    },
+    {
+      "if": { "properties": { "code": { "const": "ALREADY_CLAIMED" } }, "required": ["code"] },
+      "then": { "properties": { "status": { "const": 409 } } }
+    }
+  ]
+}

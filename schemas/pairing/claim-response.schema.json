@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/claim-response.schema.json",
   "title": "POST /v1/edge/claim — 200 and 202 response bodies",
-  "description": "202 {status: PENDING} while no pending-claim bridge is bound to the signing key; the cloud uses the same body when no bridge has the key, when the bridge is revoked and when the key is only on unpaired code rows, so the endpoint is not an oracle. 200 {status: CLAIMED} carries a freshly minted identity once the admin has paired the code (or within 15 minutes of the claim, before the bridge's first authenticated call, to recover a lost response). Errors are problem responses, not covered here: 400 INVALID_CLAIM, 400 CLAIM_CLOCK_SKEW (with serverTime, Unix seconds), 401 INVALID_CLAIM_SIGNATURE, 409 ALREADY_CLAIMED, 429 with Retry-After. Before persisting a CLAIMED identity the bridge MUST check that every cloudEndpoints URL has the scheme and host of its bootstrap cloudBaseUrl. See pairing-claim-v1.md §3.3 and §4.",
+  "description": "202 {status: PENDING} while no pending-claim bridge is bound to the signing key; the cloud uses the same body when no bridge has the key, when the bridge is revoked and when the key is only on unpaired code rows, so the endpoint is not an oracle. 200 {status: CLAIMED} carries a freshly minted identity once the admin has paired the code (or within 15 minutes of the claim, before the bridge's first authenticated call, to recover a lost response). Errors are problem responses, covered by claim-problem.schema.json: 400 INVALID_CLAIM, 400 CLAIM_CLOCK_SKEW (with serverTime, Unix seconds), 401 INVALID_CLAIM_SIGNATURE, 409 ALREADY_CLAIMED, 429 with Retry-After in delta-seconds. Before persisting a CLAIMED identity the bridge MUST check that every cloudEndpoints URL has the scheme and host of its bootstrap cloudBaseUrl. See pairing-claim-v1.md §3.3 and §4.",
   "type": "object",
   "oneOf": [
     { "$ref": "#/$defs/pending" },
@@ -12,6 +12,8 @@
     "pending": {
       "type": "object",
       "required": ["status"],
+      "additionalProperties": false,
+      "description": "Exactly {status: PENDING}: no other member, so the body is identical for every not-yet-claimable case.",
       "properties": {
         "status": { "const": "PENDING" }
       }

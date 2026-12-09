@@ -10,12 +10,13 @@
     "publicKey": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
-      "description": "The bridge's raw 32-byte Ed25519 public key, base64url without padding (RFC 4648 §5): exactly 43 characters. The pattern admits only the canonical encoding (unused trailing bits are zero). The same string the bridge sent as bridgePublicKey to POST /v1/edge/codes."
+      "description": "The bridge's raw 32-byte Ed25519 public key, base64url without padding (RFC 4648 §5): exactly 43 characters. The pattern admits only the canonical encoding (no padding, unused trailing bits zero); receivers decode strictly and reject any other spelling with 400 INVALID_CLAIM (pairing-claim-v1.md §3). The same string the bridge sent as bridgePublicKey to POST /v1/edge/codes."
     },
     "ts": {
       "type": "integer",
       "minimum": 1,
-      "description": "Unix seconds when the claim was signed, on the bridge clock corrected by the offset learned from a CLAIM_CLOCK_SKEW response (serverTime - localNow). The cloud rejects the claim when it differs from its own clock by more than 300 s."
+      "maximum": 9007199254740991,
+      "description": "A plain JSON integer literal (no fraction, exponent or quotes; anything else is 400 INVALID_CLAIM). The verifier formats the parsed integer in canonical decimal for signingString, never the raw JSON text. Unix seconds when the claim was signed, on the bridge clock corrected by the offset learned from a CLAIM_CLOCK_SKEW response (serverTime - localNow). The cloud rejects the claim when it differs from its own clock by more than 300 s."
     },
     "signature": {
       "type": "string",

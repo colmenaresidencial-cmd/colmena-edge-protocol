@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Claim timestamp is outside the accepted window.",
+  "code": "CLAIM_CLOCK_SKEW",
+  "serverTime": 1765200000
+}

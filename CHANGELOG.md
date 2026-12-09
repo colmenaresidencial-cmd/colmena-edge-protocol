@@ -26,17 +26,22 @@ without the `claim-v1` capability keep the old behaviour for now.
   in wizard mode; `202 PENDING` (same body for every not-yet-claimable case)
   or `200 CLAIMED` with the identity; errors `INVALID_CLAIM`,
   `CLAIM_CLOCK_SKEW` (with `serverTime`), `INVALID_CLAIM_SIGNATURE`,
-  `ALREADY_CLAIMED`, `429` with `Retry-After`
+  `ALREADY_CLAIMED`, `429` with `Retry-After` in delta-seconds
   (`schemas/pairing/claim-request.schema.json`,
-  `schemas/pairing/claim-response.schema.json`, examples in
+  `schemas/pairing/claim-response.schema.json`,
+  `schemas/pairing/claim-problem.schema.json`, examples in
   `examples/payloads/claim-*.json`).
 - `POST /v1/edge/codes`: optional `capabilities` (e.g. `["claim-v1"]`);
   `bridgePublicKey` must be a base64url-without-padding 32-byte key
   (`400 INVALID_PUBLIC_KEY`).
+- Strict encoding rules for claim-v1 keys, signatures and `ts`: no padding,
+  no standard alphabet, no non-zero trailing bits, `ts` a plain integer
+  literal; keys are stored and compared only in canonical form.
 - `POST /v1/edge/pair`: `deliveryMode` (`CLAIM` or legacy `ADMIT`),
   `publicKeyFingerprint` in `CLAIM` mode, `409 BRIDGE_KEY_IN_USE`.
 - Conformance: Ed25519 claim signature vectors
-  (`conformance/test-vectors/common/claim-v1-signature.json`).
+  (`conformance/test-vectors/common/claim-v1-signature.json`) and shape
+  vectors (`conformance/test-vectors/common/claim-v1-shape.json`).
 
 ### Changed
 
@@ -47,6 +52,12 @@ without the `claim-v1` capability keep the old behaviour for now.
   that a leaked code is useless are corrected.
 - `wire-protocol.md` §1: transport table lists `/v1/edge/codes` and
   `/v1/edge/claim`, and `/v1/edge/pair` as admin-authenticated.
+- `pairing.md`: the Ed25519 keypair survives a factory reset, so re-pairing
+  needs the old bridge revoked first (else `409 BRIDGE_KEY_IN_USE`);
+  `bridgeLocalIp` is informational.
+- `offline-semantics.md` §6: the guard tablet's local fallback is not
+  available under claim-v1; it needs a per-tablet credential, never the
+  bridge bearer token (follow-up).
 
 ### Deprecated
 

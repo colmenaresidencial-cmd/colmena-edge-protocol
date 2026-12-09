@@ -108,7 +108,9 @@ The four kinds of identities that present credentials:
   pre-scheduled access window. Similar to guest but with a different
   notification pipeline.
 - **Guard** — a caseta operator. Doesn't present a credential to a reader
-  but operates from the caseta tablet (which holds a bridge bearer token).
+  but operates from the caseta tablet, which uses its own cloud session. The
+  tablet never holds the bridge's bearer token (see
+  [pairing-claim-v1.md](pairing-claim-v1.md)).
 
 ### Guest pass
 
@@ -163,7 +165,7 @@ Where the answer to "should this open?" came from:
 |-------------------|----------------------------------------------------------------|
 | `EDGE_LOCAL`      | The bridge's policy cache resolved it                           |
 | `CLOUD`           | The bridge emitted ACCESS_REQUEST, cloud sent ACCESS_DECISION   |
-| `GUARD_OVERRIDE`  | Caseta tablet's "Abrir" button (cloud-mediated or local fallback) |
+| `GUARD_OVERRIDE`  | Caseta tablet's "Abrir" button (cloud-mediated; local fallback once specified) |
 
 ### Protocol versions, plugin versions, daemon versions
 
