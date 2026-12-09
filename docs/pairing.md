@@ -169,10 +169,11 @@ firmware can still pair; that path will be removed in a later release.
   have passed; getting a new identity requires revoking the bridge and
   pairing it again with a new code.
 - **A wipe revokes the bridge in the cloud.** Every wipe path in `edged`
-  (cloud `WIPE`, the auth-failure self-heal, `edged factory-reset`) first
-  calls `POST /v1/edge/self/revoke` with the bearer token and an Ed25519
-  signature by the bridge key, then deletes `identity.json` **and the
-  keypair** ([bridge-self-revoke.md](bridge-self-revoke.md)). Online, the
+  (cloud `WIPE`, `edged factory-reset`) first calls
+  `POST /v1/edge/self/revoke` with the bearer token and an Ed25519
+  signature by the bridge key (the auth-failure self-heal skips the call:
+  the cloud already refuses the token), then deletes `identity.json` **and
+  the keypair** ([bridge-self-revoke.md](bridge-self-revoke.md)). Online, the
   old token and the old key both die with the wipe. Offline (a re-flash, or
   a unit wiped while unreachable), the cloud cannot be told: an admin MUST
   revoke the old bridge row (§6, §7).

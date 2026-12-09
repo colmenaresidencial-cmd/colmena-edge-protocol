@@ -380,8 +380,11 @@ Every wipe path, this command included, runs one decommission routine
    §7.4) — the data that opens gates goes first;
 2. **self-revoke**: `POST /v1/edge/self/revoke` with the bearer token and an
    Ed25519 signature over `colmena-edge-revoke|v1|<bridgeId>|<ts>`, bounded
-   to 15 s. `200` and `401` both mean the token is dead in the cloud; any
-   other outcome leaves the old row for an admin to revoke. Skipped when the
+   to 15 s. `200` means the token is dead in the cloud; a `401` means so
+   only after the bridge confirms it with one `POST /v1/edge/heartbeat` on
+   the same token that also answers `401` (a cloud without the endpoint
+   answers `401` from its JWT chain while the token is alive). Any other
+   outcome leaves the old row for an admin to revoke. Skipped when the
    wipe was triggered by the cloud rejecting the token;
 3. delete the identity **and the Ed25519 keypair**, then restart into wizard
    mode, which generates a new key.

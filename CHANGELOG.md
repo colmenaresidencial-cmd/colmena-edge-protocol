@@ -68,8 +68,10 @@ Bridge self-revoke v1: a wipe revokes the bridge token in the cloud
   Optional informational `reason` (`LOCAL_FACTORY_RESET`, `CLOUD_WIPE`;
   unknown values accepted). `200 REVOKED`; errors `400 INVALID_SELF_REVOKE`,
   `400 SELF_REVOKE_CLOCK_SKEW` (with `serverTime`),
-  `403 INVALID_SELF_REVOKE_SIGNATURE`, `409 BRIDGE_KEY_UNBOUND`; `401` means
-  the token is already dead. Idempotent. Schemas
+  `403 INVALID_SELF_REVOKE_SIGNATURE`, `409 BRIDGE_KEY_UNBOUND`; a `401` means
+  the token is already dead only after the bridge confirms it with a
+  `POST /v1/edge/heartbeat` that also answers `401` (a cloud without the
+  endpoint answers `401` from its JWT chain). Idempotent. Schemas
   `schemas/edge/self-revoke-request.schema.json`,
   `schemas/edge/self-revoke-response.schema.json`,
   `schemas/edge/self-revoke-problem.schema.json`; examples

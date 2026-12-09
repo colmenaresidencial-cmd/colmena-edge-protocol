@@ -255,18 +255,27 @@ claim-v1 (`application/problem+json`):
 |---|---|---|---|
 | 400 | `INVALID_SELF_REVOKE` | Shape/encoding of `ts`, `signature` or `reason` | `FAILED` |
 | 400 | `SELF_REVOKE_CLOCK_SKEW` | `\|now − ts\| > 300 s`; body carries `serverTime` | adopt offset, retry once |
-| 401 | — | Token not accepted (unknown/deleted row, bad secret, pending claim, expired previous token) | `ALREADY_REVOKED` |
+| 401 | — | Token not accepted (unknown/deleted row, bad secret, pending claim, expired previous token) | confirm (§5.2): `ALREADY_REVOKED` or `FAILED` |
 | 403 | `INVALID_SELF_REVOKE_SIGNATURE` | Signature does not verify against the row's key with the revoke prefix | `FAILED` |
 | 409 | `BRIDGE_KEY_UNBOUND` | The row has no public key; only an admin can revoke it | `FAILED` |
-| 404 | — | Cloud predates this endpoint | `FAILED` |
+| 404 | — | Endpoint not served | `FAILED` |
+
+**A `401` alone is not proof that the token is dead.** On a cloud that
+predates this endpoint (or one where the path is missing from
+`edgeBridgeSecurityChain`, §4.6) the request falls through to the default
+JWT chain, which answers `401` to any non-JWT bearer on `/v1/**` before a
+controller runs, while the token is still valid on the bridge endpoints.
+The bridge therefore confirms every `401` with the token-liveness probe of
+§5.2 before it reports `ALREADY_REVOKED`.
 | 5xx / network | — | Transient | retry within budget, then `FAILED` |
 
 **Idempotency.** The effect is idempotent: after the first success the row
-is gone, so any repeat gets `401`, which the bridge treats as success. Two
-concurrent calls: the bearer check of both may pass, but only one transaction
-finds the row; the other finds none inside its transaction and MUST still
-answer `200` with the same body (and write nothing: no second audit row, no
-second event). A replay of a captured request (needs the token, the body and
+is gone, so any repeat gets `401`, which the bridge confirms (§5.2) and
+treats as success. Two concurrent calls: the bearer check of both may pass,
+but only one transaction finds the row; the other finds none inside its
+transaction and MUST still answer `200` with the same shape (its own
+`revokedAt`; the first one's is not kept anywhere) and write nothing: no
+second audit row, no second event. A replay of a captured request (needs the token, the body and
 the 300 s window) can only revoke a bridge whose holder already asked for it.
 
 No rate limit is added: every call costs a BCrypt compare like every other
@@ -349,8 +358,14 @@ Each step is best effort and logged on failure, and never aborts the next
 except that step 3 is bounded by its own budget.
 
 Crash safety: a power cut after step 3 but before step 5 boots into normal
-mode with an empty cache; the token is dead (`401`) so W2 completes the wipe.
-A cut between 5 and 6 boots into wizard mode with the old key; if the row was
+mode with an empty cache and the old identity. If step 3 ended `REVOKED` or
+`ALREADY_REVOKED`, the token is dead (`401`) so W2 completes the wipe. If it
+ended `FAILED` or `SKIPPED`, the token may still be alive: the unit comes
+back paired with an empty cache (it reseeds from the cloud) and the wipe did
+**not** happen; the trigger has to be repeated (`edged factory-reset` again,
+or the admin revokes the row, which queues a `WIPE` and makes W2 fire).
+Making the routine resumable across a power cut is follow-up F6. A cut
+between 5 and 6 boots into wizard mode with the old key; if the row was
 revoked the key is free and pairing works; if not, pairing answers
 `BRIDGE_KEY_IN_USE` and the admin revokes the old row, the documented
 fallback.
@@ -373,6 +388,19 @@ not fatal: it only makes step 3 `SKIPPED`.
 - On `400 SELF_REVOKE_CLOCK_SKEW`: set `offset = serverTime − localNow`,
   re-sign with `localNow + offset`, retry once (counts as an attempt).
 - No retry on `200`, `401`, `400 INVALID_SELF_REVOKE`, `403`, `404`, `409`.
+- A `200` counts only when the body parses as the response of §4.4 with
+  `status = "REVOKED"` and `bridgeId` equal to the bridge's own id;
+  anything else is `FAILED` (detail `BAD_RESPONSE`).
+- **Token-liveness probe on `401`.** Before reporting `ALREADY_REVOKED` the
+  bridge sends one `POST /v1/edge/heartbeat` with the same token, inside the
+  same 15 s budget. That endpoint is on the bridge chain in every cloud
+  version, so it answers for the token itself: `401` → `ALREADY_REVOKED`;
+  `2xx` → `FAILED` with detail `ENDPOINT_UNAVAILABLE` (the token is alive and
+  the cloud does not serve the self-revoke); anything else, a network error
+  or an exhausted budget → `FAILED` with the probe's status or `NETWORK`. The
+  probe never upgrades an outcome to `REVOKED`. Its side effect (the row is
+  marked seen once more) only happens on a cloud that cannot self-revoke, and
+  the row then ages out to «Sin conexión» as in §7.
 - Same TLS client and endpoint pinning as the other cloud calls; base URL
   derived as `deriveCloudBaseURL(events endpoint)`; path `/v1/edge/self/revoke`.
 - Never log the token, the signature or the body.
@@ -382,7 +410,7 @@ not fatal: it only makes step 3 `SKIPPED`.
 | Result | Outcome | Meaning |
 |---|---|---|
 | `200` | `REVOKED` | The cloud deleted the row; the old token is dead. |
-| `401` (or trigger W2) | `ALREADY_REVOKED` | The cloud does not accept the token; it is dead. |
+| `401` confirmed by the liveness probe (§5.2), or trigger W2 | `ALREADY_REVOKED` | The cloud does not accept the token; it is dead. |
 | anything else after the budget | `FAILED` (+ `detail`: problem code, HTTP status or `NETWORK`) | The cloud may still accept the old token. |
 | no identity file / inline identity / no key | `SKIPPED` (+ `detail`) | Nothing could be sent. |
 
@@ -434,7 +462,7 @@ the same routine.
 
 | Path | Self-revoke | Key | Result |
 |---|---|---|---|
-| W1 WIPE from an admin/ops **revoke** | called; `401` (row already deleted) | regenerated | `ALREADY_REVOKED` |
+| W1 WIPE from an admin/ops **revoke** | called; `401` (row already deleted), confirmed by the probe | regenerated | `ALREADY_REVOKED` |
 | W1 WIPE from **Borrar** (dispatch without revoke) | called; `200` (key still on the row, §6) | regenerated | `REVOKED`: the zombie row of §2.3 is gone, `BRIDGE_SELF_REVOKED` audited |
 | W2 self-heal | not called | regenerated | `ALREADY_REVOKED` |
 | `edged factory-reset` (stg) | called if online | regenerated | `REVOKED` or `FAILED` |
@@ -498,8 +526,13 @@ until someone revokes it. That is accepted, with these mitigations:
   (re-pair after a WIPE dispatch needs the old row revoked first).
 - **Admin and ops-console revoke**: unchanged (same endpoint, authorization,
   response, `BRIDGE_REVOKED` row, event and WIPE).
-- **New firmware on an old cloud**: the call gets `404` → `FAILED` → the
-  dashboard tells the installer to revoke from the admin. Safe.
+- **New firmware on an old cloud**: the path is not on the old
+  `edgeBridgeSecurityChain`, so the default JWT chain answers `401` (not
+  `404`). The liveness probe (§5.2) sees the token still accepted at
+  `/v1/edge/heartbeat` → `FAILED` (`ENDPOINT_UNAVAILABLE`) → the dashboard
+  tells the installer to revoke from the admin. Safe only because of the
+  probe: firmware that took a bare `401` as success would report a live
+  token as revoked.
 - **Protocol version**: additive endpoint; `CHANGELOG.md` `[Unreleased]`,
   section *Added*. `pairing.md` §4 and §6 change (key no longer survives a
   wipe; the button is not implemented yet) under *Changed*.
@@ -521,6 +554,9 @@ until someone revokes it. That is accepted, with these mitigations:
   which are missing today.
 - F5. The final `DEVICE_HEALTH reason: FACTORY_RESET` event of `pairing.md` §6
   is not implemented; the self-revoke supersedes it and §6 should drop it.
+- F6. Resumable decommission: persist a `wipe-pending` marker before step 2
+  and have normal-mode start-up resume the routine from step 3, so a power
+  cut after a `FAILED` self-revoke does not leave the unit paired (§5.1).
 
 ## 10. Test vectors
 
@@ -557,8 +593,8 @@ deterministic).
 | Repo (base) | Change | Tests |
 |---|---|---|
 | `colmena-edge-protocol` (main) | This doc; the vectors file; `schemas/edge/self-revoke-request.schema.json`, `self-revoke-response.schema.json`, `self-revoke-problem.schema.json`; `examples/payloads/self-revoke-*.json`; `pairing.md` §4/§6/§7 and `wire-protocol.md` WIPE note updated; `CHANGELOG.md` | Vectors self-consistent (re-verify in CI if a checker exists) |
-| `colmena-backend` (staging) | `POST /v1/edge/self/revoke` controller on the edge chain; `SelfRevokeBridgeUseCase`; retirement extracted from `RevokeBridgeService`; `AuditAction.BRIDGE_SELF_REVOKED`; problem codes in `PairingErrorCodes` (or a new edge codes object); `DispatchWipeBridgeService` no longer releases the key; native-image reflection registration of the new DTOs | Unit: vectors; check order (401 before 400; 409 unbound; 403 bad signature; skew with `serverTime`); concurrent double call → one audit row; admin revoke unchanged. WebMvc slice on the edge chain (no JWT filter). `*PersistenceIT`/IT: row deleted, APs cascaded, WIPE queued, `BRIDGE_SELF_REVOKED` row, event published; `DispatchWipe` keeps `public_key` |
-| `colmena-edge` (main) | `cloudclient.SelfRevoke`; `decommission` replacing `selfWipe`; key deletion; normal mode loads the key read-only; `last-wipe.json`; `/info.lastWipe` + dashboard banner; claim persist removes `last-wipe.json`; `edged factory-reset` | Vectors (sign byte-identical); retry/budget/skew/401-as-success with `httptest`; step ordering (cache purged before call, identity and key removed after, even on failure); W2 makes no call; key regenerated on next wizard boot |
+| `colmena-backend` (staging) | `POST /v1/edge/self/revoke` controller on the edge chain; `SelfRevokeBridgeUseCase`; retirement extracted from `RevokeBridgeService`; `AuditAction.BRIDGE_SELF_REVOKED`; problem codes in `PairingErrorCodes` (or a new edge codes object); `DispatchWipeBridgeService` no longer releases the key; native-image reflection registration of the new DTOs | Unit: vectors; check order (401 before 400; 409 unbound; 403 bad signature; skew with `serverTime`); concurrent double call → one audit row; admin revoke unchanged. WebMvc slice on the edge chain (no JWT filter): the path answers the controller's codes, never the default chain's JWT `401` for a valid bridge token. `*PersistenceIT`/IT: row deleted, APs cascaded, WIPE queued, `BRIDGE_SELF_REVOKED` row, event published; `DispatchWipe` keeps `public_key` |
+| `colmena-edge` (main) | `cloudclient.SelfRevoke`; `decommission` replacing `selfWipe`; key deletion; normal mode loads the key read-only; `last-wipe.json`; `/info.lastWipe` + dashboard banner; claim persist removes `last-wipe.json`; `edged factory-reset` | Vectors (sign byte-identical); retry/budget/skew with `httptest`; `401` + probe `401` → `ALREADY_REVOKED`, `401` + probe `204` → `FAILED ENDPOINT_UNAVAILABLE`, `401` + probe network error → `FAILED`; `200` with a foreign `bridgeId` or a non-JSON body → `FAILED`; step ordering (cache purged before call, identity and key removed after, even on failure); W2 makes no call; key regenerated on next wizard boot |
 | `colmena-platform` (staging) | `TENANT_ACTION_LABELS.BRIDGE_SELF_REVOKED = 'Bridge dado de baja por él mismo (reinicio)'` next to `BRIDGE_REVOKED` | Existing label tests |
 | `colmena-admin` (staging) | None required (no audit view; list already shows `UNREACHABLE` and handles `REVOKED`). F2 optional | — |
 | `colmena-edge-image` (staging) | None required (no wipe path in the image). F1 doc fix optional | — |

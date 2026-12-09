@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/edge/self-revoke-problem.schema.json",
   "title": "POST /v1/edge/self/revoke — error response body",
-  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/self/revoke, with the problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. Responses without a code are not covered here: 401 (the bearer token is not accepted: malformed, unknown or already-deleted row, wrong secret, past the rotation grace, pending claim; same body as the other bridge endpoints, the bridge reads it as ALREADY_REVOKED), 404 (a cloud that predates the endpoint), 5xx and 429 (retryable; Retry-After in delta-seconds). See bridge-self-revoke.md §4.3 and §4.4.",
+  "description": "Problem details (RFC 9457, application/problem+json) returned by POST /v1/edge/self/revoke, with the problem code in the `code` member. Other problem members (type, title, detail, instance) may appear and are informational. Responses without a code are not covered here: 401 (the bearer token is not accepted: malformed, unknown or already-deleted row, wrong secret, past the rotation grace, pending claim; same body as the other bridge endpoints; a cloud that predates the endpoint also answers 401, from its JWT chain, while the token is alive, so the bridge reads it as ALREADY_REVOKED only after a POST /v1/edge/heartbeat with the same token also answers 401), 404 (endpoint not served), 5xx and 429 (retryable; Retry-After in delta-seconds). See bridge-self-revoke.md §4.3 and §4.4.",
   "type": "object",
   "required": ["status", "code"],
   "properties": {
