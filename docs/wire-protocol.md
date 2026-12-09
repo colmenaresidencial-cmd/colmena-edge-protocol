@@ -21,9 +21,21 @@ token obtained during [pairing](pairing.md).
 | pairing only    | HTTPS `POST` (anonymous, bridge public key)       | `/v1/edge/codes`                          |
 | pairing only    | HTTPS `POST` (admin JWT, from the admin SPA)      | `/v1/edge/pair`                           |
 | pairing only    | HTTPS `POST` (anonymous, Ed25519-signed)          | `/v1/edge/claim` ([claim-v1](pairing-claim-v1.md)) |
-| health probe    | HTTPS `GET` (auth required)                       | `/v1/edge/heartbeat`                      |
+| health probe    | HTTPS `POST` (auth required)                      | `/v1/edge/heartbeat`                      |
 | edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/guest-passes` (§7.3)            |
 | decommission    | HTTPS `POST` (bearer + Ed25519-signed)            | `/v1/edge/self/revoke` ([self-revoke](bridge-self-revoke.md), §3.7) |
+
+Every bearer-authenticated bridge → cloud call (`/v1/edge/events`,
+`/v1/edge/commands` (its opening request), `/v1/edge/snapshot`,
+`/v1/edge/heartbeat`, `/v1/edge/guest-passes`, `/v1/edge/self/revoke`, and
+any bearer endpoint added later) is also signed with the bridge's Ed25519
+key (`X-Colmena-Timestamp`, `X-Colmena-Nonce`, `X-Colmena-Signature`) as
+specified in [bridge-request-signing.md](bridge-request-signing.md) §4.1,
+so a leaked token alone cannot impersonate a bridge. Signature failures are
+`403` problems ([schema](../schemas/edge/request-signing-problem.schema.json)),
+never `401`. Not signed with these headers: `/v1/edge/codes` and
+`/v1/edge/claim` (anonymous, they sign their own strings), `/v1/edge/probe`,
+and the admin `/v1/edge/pair`.
 
 ### 1.1 Why SSE and not WebSocket / MQTT / gRPC
 

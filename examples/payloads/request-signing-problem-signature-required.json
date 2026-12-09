@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Forbidden",
+  "status": 403,
+  "detail": "This bridge must sign its requests.",
+  "code": "SIGNATURE_REQUIRED"
+}

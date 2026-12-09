@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Forbidden",
+  "status": 403,
+  "detail": "Request timestamp is outside the accepted window.",
+  "code": "REQUEST_CLOCK_SKEW",
+  "serverTime": 1765200000
+}
