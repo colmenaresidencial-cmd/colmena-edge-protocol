@@ -108,6 +108,21 @@ For implementations that claim guest-pass support
 The codes in these fixtures are made up for the tests; they are listed in
 `fixtureCodes` so a reader can follow which code maps to which hash.
 
+## Pairing claim-v1 vectors
+
+For every implementation of `POST /v1/edge/claim`
+([pairing-claim-v1.md §3.3](../docs/pairing-claim-v1.md#33-post-v1edgeclaim-new-anonymous-on-the-edge-filter-chain-rate-limited)):
+bridges sign with them, the cloud verifies with them.
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/common/claim-v1-signature.json` | both | `signingString`, base64url-without-padding encoding of `publicKey` and `signature`, and Ed25519 verification: a signer MUST reproduce every `valid: true` signature byte for byte (Ed25519 is deterministic); a verifier MUST accept every `valid: true` case and reject every `valid: false` case (tampered `ts`, signature by another key) |
+
+This file is a `vectors` array rather than a `cases` table: each entry holds
+its own inputs and the boolean `valid`. `privateKeySeedHex` is the 32-byte
+RFC 8032 seed of a key made up for the tests; never use it on a real bridge.
+The clock-skew and lookup rules of §3.3 are not part of these vectors.
+
 ## Running
 
 The reference runner lives in the `colmena-edge` repository. From there:

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/claim-request.schema.json",
+  "title": "POST /v1/edge/claim — request body",
+  "description": "Signed claim a bridge in wizard mode polls with (every 4 s ± 1 s) to pull its identity over TLS once an admin has paired its code. Anonymous: the signature by the bridge's Ed25519 key is the authentication. signingString = \"colmena-edge-claim|v1|\" + publicKey + \"|\" + ts, as UTF-8 bytes, where publicKey is the exact string sent and ts is written in decimal with no leading zeros. The cloud checks, in order: shape (400 INVALID_CLAIM), |now - ts| <= 300 s (400 CLAIM_CLOCK_SKEW with serverTime), signature (401 INVALID_CLAIM_SIGNATURE), then looks the bridge up by publicKey. See pairing-claim-v1.md §3.3; test vectors in conformance/test-vectors/common/claim-v1-signature.json.",
+  "type": "object",
+  "required": ["publicKey", "ts", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "publicKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "The bridge's raw 32-byte Ed25519 public key, base64url without padding (RFC 4648 §5): exactly 43 characters. The pattern admits only the canonical encoding (unused trailing bits are zero). The same string the bridge sent as bridgePublicKey to POST /v1/edge/codes."
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Unix seconds when the claim was signed, on the bridge clock corrected by the offset learned from a CLAIM_CLOCK_SKEW response (serverTime - localNow). The cloud rejects the claim when it differs from its own clock by more than 300 s."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$",
+      "description": "Ed25519 signature (64 bytes) of signingString by the private key matching publicKey, base64url without padding: exactly 86 characters, canonical encoding only."
+    }
+  }
+}

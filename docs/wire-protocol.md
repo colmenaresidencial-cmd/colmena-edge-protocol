@@ -18,7 +18,9 @@ token obtained during [pairing](pairing.md).
 |-----------------|---------------------------------------------------|-------------------------------------------|
 | edge → cloud    | HTTPS `POST` with idempotent retries              | `/v1/edge/events`                         |
 | cloud → edge    | SSE long poll (`text/event-stream`)               | `/v1/edge/commands`                       |
-| pairing only    | HTTPS `POST` (one-time, no auth)                  | `/v1/edge/pair`                           |
+| pairing only    | HTTPS `POST` (anonymous, bridge public key)       | `/v1/edge/codes`                          |
+| pairing only    | HTTPS `POST` (admin JWT, from the admin SPA)      | `/v1/edge/pair`                           |
+| pairing only    | HTTPS `POST` (anonymous, Ed25519-signed)          | `/v1/edge/claim` ([claim-v1](pairing-claim-v1.md)) |
 | health probe    | HTTPS `GET` (auth required)                       | `/v1/edge/heartbeat`                      |
 | edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/guest-passes` (§7.3)            |
 

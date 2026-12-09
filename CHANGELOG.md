@@ -13,6 +13,56 @@ and the protocol adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Pairing claim-v1: the bridge pulls its identity over TLS instead of having
+it pushed over the LAN. **Security fix with breaking changes** for the bridge
+local API and for admin clients of codes minted with `claim-v1`; per the
+pre-1.0 rule it ships in the next minor (`0.2.0-alpha`). Bridges and codes
+without the `claim-v1` capability keep the old behaviour for now.
+
+### Added
+
+- `docs/pairing-claim-v1.md`: normative claim-v1 contract.
+- `POST /v1/edge/claim`: anonymous, Ed25519-signed claim polled by a bridge
+  in wizard mode; `202 PENDING` (same body for every not-yet-claimable case)
+  or `200 CLAIMED` with the identity; errors `INVALID_CLAIM`,
+  `CLAIM_CLOCK_SKEW` (with `serverTime`), `INVALID_CLAIM_SIGNATURE`,
+  `ALREADY_CLAIMED`, `429` with `Retry-After`
+  (`schemas/pairing/claim-request.schema.json`,
+  `schemas/pairing/claim-response.schema.json`, examples in
+  `examples/payloads/claim-*.json`).
+- `POST /v1/edge/codes`: optional `capabilities` (e.g. `["claim-v1"]`);
+  `bridgePublicKey` must be a base64url-without-padding 32-byte key
+  (`400 INVALID_PUBLIC_KEY`).
+- `POST /v1/edge/pair`: `deliveryMode` (`CLAIM` or legacy `ADMIT`),
+  `publicKeyFingerprint` in `CLAIM` mode, `409 BRIDGE_KEY_IN_USE`.
+- Conformance: Ed25519 claim signature vectors
+  (`conformance/test-vectors/common/claim-v1-signature.json`).
+
+### Changed
+
+- `POST /v1/edge/pair` binds the new bridge to the code's public key and, in
+  `CLAIM` mode, returns no `token`, `tokenRotateAfter` or `cloudEndpoints`.
+- `pairing.md`: flow, pairing-code and security properties rewritten for
+  claim-v1; the old statements that the token never leaves the bridge and
+  that a leaked code is useless are corrected.
+- `wire-protocol.md` §1: transport table lists `/v1/edge/codes` and
+  `/v1/edge/claim`, and `/v1/edge/pair` as admin-authenticated.
+
+### Deprecated
+
+- `deliveryMode: "ADMIT"` (codes minted without `claim-v1`): kept only for
+  bench units on old firmware; to be removed in a later release.
+
+### Removed
+
+- Bridge local API: `POST /admit` and the `/admit-token` page (`404`).
+
+### Security
+
+- Fixes cross-tenant adoption of an unpaired bridge through `POST /admit`
+  with a token minted in another tenant, and the bearer token crossing the
+  LAN in plain HTTP.
+
 ## [0.1.1-alpha] — 2026-12-02
 
 Guest passes decided offline at unattended entry readers. Every change is
