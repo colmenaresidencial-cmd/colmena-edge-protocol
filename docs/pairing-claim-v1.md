@@ -284,7 +284,7 @@ The attack is detectable but not prevented. A later mitigation is a physical-pre
 
 ## 7. Out of scope (follow-ups)
 
-- Signing every steady-state request with the bridge key (`X-Colmena-Signature`).
+- Signing every steady-state request with the bridge key (`X-Colmena-Signature`): specified in [bridge-request-signing.md](bridge-request-signing.md).
 - Forcing a rotate-token of already-paired bridges after rollout.
 - The guard tablet's local fallback (`POST /open` on the bridge's LAN API, [offline-semantics.md §6](offline-semantics.md#6-guard-override-during-outage)). It assumed the tablet held the bridge bearer token; under claim-v1 that token reaches only the bridge, and it MUST NOT be copied to a tablet or sent over the LAN. The fallback needs its own per-tablet credential, designed separately.
 - Setup-wizard (colmena-edge-image) hardening is in the same wave but tracked separately:

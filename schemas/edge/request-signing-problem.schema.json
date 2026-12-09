@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/edge/request-signing-problem.schema.json",
+  "title": "Bridge request signing — error response body",
+  "description": "Problem details (RFC 9457, application/problem+json) returned by any bearer-authenticated bridge endpoint when the request signature (X-Colmena-Timestamp, X-Colmena-Nonce, X-Colmena-Signature) is missing or rejected, with the problem code in the `code` member. Always 403, never 401: these failures happen after the bearer token was accepted, and every edged version reads 401 as a dead token. Also returned as application/problem+json on the SSE endpoint GET /v1/edge/commands. Other problem members (type, title, detail, instance) may appear and are informational. Responses without one of these codes are not covered here: 401 (the bearer token is not accepted; empty body, unchanged), 413 (body over 1 MiB), other 403s such as TENANT_ARCHIVED, 5xx and 429. See bridge-request-signing.md §5.3 and §6.",
+  "type": "object",
+  "required": ["status", "code"],
+  "properties": {
+    "status": {
+      "type": "integer",
+      "const": 403
+    },
+    "code": {
+      "type": "string",
+      "enum": ["SIGNATURE_REQUIRED", "INVALID_REQUEST_SIGNATURE", "REQUEST_CLOCK_SKEW", "REPLAYED_NONCE"],
+      "description": "SIGNATURE_REQUIRED: the bridge row signs (request_signing_since set) and the request carries none of the three signature headers (downgrade). INVALID_REQUEST_SIGNATURE: partial header set, duplicate or malformed header, request target outside the grammar, or the signature does not verify against the row's key with the colmena-edge-req|v1| prefix. REQUEST_CLOCK_SKEW: |now - ts| > 90 s. REPLAYED_NONCE: the (bridgeId, nonce) pair was already burned."
+    },
+    "serverTime": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Server clock in Unix seconds, as a JSON integer. Required with REQUEST_CLOCK_SKEW; the bridge sets the shared offset = serverTime - localNow, re-signs with a new nonce and retries once immediately."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "code": { "const": "REQUEST_CLOCK_SKEW" } }, "required": ["code"] },
+      "then": { "required": ["serverTime"] }
+    }
+  ]
+}
