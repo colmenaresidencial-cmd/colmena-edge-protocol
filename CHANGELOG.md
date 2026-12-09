@@ -22,8 +22,26 @@ without the `claim-v1` capability keep the old behaviour for now.
 Bridge self-revoke v1: a wipe revokes the bridge token in the cloud
 (additive endpoint; see `docs/bridge-self-revoke.md`).
 
+Bridge request signing v1: every bearer-authenticated bridge request also
+carries an Ed25519 signature by the bridge key, so a leaked token alone can
+no longer impersonate a bridge (additive headers and problem codes; see
+`docs/bridge-request-signing.md`).
+
 ### Added
 
+- `docs/bridge-request-signing.md`: normative request-signing v1 contract.
+  Headers `X-Colmena-Timestamp`, `X-Colmena-Nonce` (16 random bytes,
+  base64url) and `X-Colmena-Signature` over
+  `colmena-edge-req|v1|<METHOD>|<requestTarget>|<bridgeId>|<ts>|<nonce>|<bodySha256>`
+  on `/v1/edge/commands` (opening request), `/snapshot`, `/guest-passes`,
+  `/events`, `/heartbeat` and `/self/revoke`; ±90 s window; nonces burned in
+  a shared store; enforced per bridge after its first signed request
+  (`request_signing_since`), rows without a key stay token-only. Errors are
+  `403` (never `401`, so no signature failure can trigger the bridge's
+  self-wipe): `SIGNATURE_REQUIRED`, `INVALID_REQUEST_SIGNATURE`,
+  `REQUEST_CLOCK_SKEW` (with `serverTime`), `REPLAYED_NONCE`. Vectors
+  `conformance/test-vectors/common/request-signing-v1.json` (including a
+  cross-domain claim-v1 signature and query-string cases).
 - `docs/pairing-claim-v1.md`: normative claim-v1 contract.
 - `POST /v1/edge/claim`: anonymous, Ed25519-signed claim polled by a bridge
   in wizard mode; `202 PENDING` (same body for every not-yet-claimable case)

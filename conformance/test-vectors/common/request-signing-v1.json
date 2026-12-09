@@ -1,0 +1,450 @@
+{
+  "description": "Bridge request signing v1 (every bearer-authenticated bridge -> cloud request; see docs/bridge-request-signing.md). signingString = \"colmena-edge-req|v1|\" + METHOD + \"|\" + requestTarget + \"|\" + bridgeId + \"|\" + ts + \"|\" + nonce + \"|\" + bodySha256, UTF-8. METHOD is the uppercase HTTP method; requestTarget is the origin-form path plus '?' and the query exactly as sent (never sorted or re-encoded); bridgeId is the lowercase canonical UUID of the bridge the bearer token authenticated (verifiers take it from the row, never from the request); ts is the X-Colmena-Timestamp value (Unix seconds, canonical decimal text); nonce is the X-Colmena-Nonce value (16 random bytes, base64url without padding, 22 chars); bodySha256 is base64url-without-padding SHA-256 of the request body bytes exactly as sent (the empty string for no body: 47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU). publicKey (the key on the bridge row) and signature (X-Colmena-Signature) are base64url without padding. body is the exact UTF-8 body. Every vector and shape case was self-checked by an independent strict verifier when generated. privateKeySeedHex is the RFC 8032 seed, for test use only. Verifiers MUST rebuild signingString from the request fields; the signingString member is informative.",
+  "constants": {
+    "emptyBodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+    "prefix": "colmena-edge-req|v1|",
+    "seed1PublicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "seed2PublicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+  },
+  "vectors": [
+    {
+      "name": "valid-get-no-body",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": true
+    },
+    {
+      "name": "valid-post-json-body",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "POST",
+      "requestTarget": "/v1/edge/events",
+      "body": "{\"eventId\":\"8d0f3c1e-2b4a-4c6d-9e8f-0a1b2c3d4e5f\",\"eventType\":\"DEVICE_HEALTH\",\"timestamp\":\"2026-12-08T13:20:00Z\",\"bridgeId\":\"6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"payload\":{\"status\":\"ONLINE\"}}",
+      "bodySha256": "J03nyf3QSfFadVZprIlb-FhT-zwtdNGY4dpF_wb_mWQ",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|POST|/v1/edge/events|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|J03nyf3QSfFadVZprIlb-FhT-zwtdNGY4dpF_wb_mWQ",
+      "signature": "f-NoLaNHDI9YmNA0qYY0ldNU0odvzGI8WQ7TOSz4WRyEYi60DKkHriDRV2s5AZRmNB4JnbRfO6n867sqrUN0DQ",
+      "valid": true
+    },
+    {
+      "name": "valid-get-sse-open",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/commands",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200005",
+      "nonce": "8PHy8_T19vf4-fr7_P3-_w",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/commands|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200005|8PHy8_T19vf4-fr7_P3-_w|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "lo8v8WZO6OzSR6ycHCyVA5xBNGxuS6GJYQvMQdvV7fkhpBXqgaauF4m_0qzVjGQAsVccawjKmqH9x35lyWbEBQ",
+      "valid": true
+    },
+    {
+      "name": "valid-get-with-query",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/guest-passes?since=2026-12-09T18%3A30%3A00Z&limit=100",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/guest-passes?since=2026-12-09T18%3A30%3A00Z&limit=100|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "KB-tVQSIdaDsV3OWIZlUFdSTpeGv-1OL-OkeRkZ1gQjmM9Z4kOmEcSEbJFJY71g3Je6hUe9Qps_dFZmKRL95CQ",
+      "valid": true
+    },
+    {
+      "name": "valid-2-other-bridge",
+      "privateKeySeedHex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "bridgeId": "0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f",
+      "method": "POST",
+      "requestTarget": "/v1/edge/heartbeat",
+      "body": "{\"protocolVersion\":\"0.1.1-alpha\",\"timestamp\":\"2026-12-08T13:20:37Z\"}",
+      "bodySha256": "MTEpdkzUIDN2IelJ1iAnK-IIDEJFKtR7FAKYXnbQc0o",
+      "ts": "1765200037",
+      "nonce": "8PHy8_T19vf4-fr7_P3-_w",
+      "signingString": "colmena-edge-req|v1|POST|/v1/edge/heartbeat|0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f|1765200037|8PHy8_T19vf4-fr7_P3-_w|MTEpdkzUIDN2IelJ1iAnK-IIDEJFKtR7FAKYXnbQc0o",
+      "signature": "uGvZ6kRd03oVlYfQYA4sb0oC-omOdoJnPAeeLW4K-ibHcWbShvsKuK_0Y1YZRD0CRwRBtK9XqZGfe61_ogLLDw",
+      "valid": true
+    },
+    {
+      "name": "tampered-body",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "POST",
+      "requestTarget": "/v1/edge/events",
+      "body": "{\"eventId\":\"8d0f3c1e-2b4a-4c6d-9e8f-0a1b2c3d4e56\",\"eventType\":\"DEVICE_HEALTH\",\"timestamp\":\"2026-12-08T13:20:00Z\",\"bridgeId\":\"6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"payload\":{\"status\":\"ONLINE\"}}",
+      "bodySha256": "7NXOVyxBQAtWLcnZO2-VuNKOmPkZRNoZw4fubT_tmhM",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|POST|/v1/edge/events|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|7NXOVyxBQAtWLcnZO2-VuNKOmPkZRNoZw4fubT_tmhM",
+      "signature": "f-NoLaNHDI9YmNA0qYY0ldNU0odvzGI8WQ7TOSz4WRyEYi60DKkHriDRV2s5AZRmNB4JnbRfO6n867sqrUN0DQ",
+      "valid": false,
+      "note": "valid-post-json-body's signature; one byte of the body changed (last hex digit of eventId 5 -> 6)"
+    },
+    {
+      "name": "tampered-path",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "POST",
+      "requestTarget": "/v1/edge/heartbeat",
+      "body": "{\"eventId\":\"8d0f3c1e-2b4a-4c6d-9e8f-0a1b2c3d4e5f\",\"eventType\":\"DEVICE_HEALTH\",\"timestamp\":\"2026-12-08T13:20:00Z\",\"bridgeId\":\"6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d\",\"payload\":{\"status\":\"ONLINE\"}}",
+      "bodySha256": "J03nyf3QSfFadVZprIlb-FhT-zwtdNGY4dpF_wb_mWQ",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|POST|/v1/edge/heartbeat|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|J03nyf3QSfFadVZprIlb-FhT-zwtdNGY4dpF_wb_mWQ",
+      "signature": "f-NoLaNHDI9YmNA0qYY0ldNU0odvzGI8WQ7TOSz4WRyEYi60DKkHriDRV2s5AZRmNB4JnbRfO6n867sqrUN0DQ",
+      "valid": false,
+      "note": "valid-post-json-body's signature presented on /v1/edge/heartbeat"
+    },
+    {
+      "name": "tampered-method",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "POST",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|POST|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": false,
+      "note": "valid-get-no-body's signature presented as POST"
+    },
+    {
+      "name": "tampered-ts",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200001",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200001|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": false,
+      "note": "valid-get-no-body's signature with ts + 1"
+    },
+    {
+      "name": "tampered-nonce",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "8PHy8_T19vf4-fr7_P3-_w",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|8PHy8_T19vf4-fr7_P3-_w|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": false,
+      "note": "valid-get-no-body's signature with another nonce"
+    },
+    {
+      "name": "other-bridge-id",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": false,
+      "note": "valid-get-no-body's signature with another bridge id (the id comes from the authenticated row, never from the client)"
+    },
+    {
+      "name": "query-reordered",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/guest-passes?limit=100&since=2026-12-09T18%3A30%3A00Z",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/guest-passes?limit=100&since=2026-12-09T18%3A30%3A00Z|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "KB-tVQSIdaDsV3OWIZlUFdSTpeGv-1OL-OkeRkZ1gQjmM9Z4kOmEcSEbJFJY71g3Je6hUe9Qps_dFZmKRL95CQ",
+      "valid": false,
+      "note": "valid-get-with-query's signature with the same parameters in another order; the query is signed exactly as sent, never sorted"
+    },
+    {
+      "name": "query-dropped",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/guest-passes",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/guest-passes|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "KB-tVQSIdaDsV3OWIZlUFdSTpeGv-1OL-OkeRkZ1gQjmM9Z4kOmEcSEbJFJY71g3Je6hUe9Qps_dFZmKRL95CQ",
+      "valid": false,
+      "note": "valid-get-with-query's signature presented without the query"
+    },
+    {
+      "name": "query-percent-case",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/guest-passes?since=2026-12-09T18%3a30%3a00Z&limit=100",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/guest-passes?since=2026-12-09T18%3a30%3a00Z&limit=100|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "KB-tVQSIdaDsV3OWIZlUFdSTpeGv-1OL-OkeRkZ1gQjmM9Z4kOmEcSEbJFJY71g3Je6hUe9Qps_dFZmKRL95CQ",
+      "valid": false,
+      "note": "valid-get-with-query's signature with %3a instead of %3A (lowercase hex is outside the grammar and differs byte-wise)"
+    },
+    {
+      "name": "signed-by-other-key",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "F2fWIp1J_B3QdLZ3BQB_RKU9AptV_kESUiP221bEkLJA3o2ElteKYxFKtWiQwXazr4RUxmm4p_7a8dEyrOfhAQ",
+      "valid": false,
+      "note": "signed with seed 9d61b1...7f60; the row's key is seed 000102...1f's; verifier must reject"
+    },
+    {
+      "name": "cross-domain-claim-signature",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "method": "GET",
+      "requestTarget": "/v1/edge/snapshot",
+      "body": "",
+      "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "ts": "1765200000",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "signingString": "colmena-edge-req|v1|GET|/v1/edge/snapshot|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000|AAECAwQFBgcICQoLDA0ODw|47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw",
+      "valid": false,
+      "note": "claim-v1-signature.json valid-1 (prefix colmena-edge-claim|v1|, same key and ts) presented as a request signature; verifier must reject"
+    }
+  ],
+  "shape": [
+    {
+      "name": "ts-canonical",
+      "header": "X-Colmena-Timestamp",
+      "value": "1765200000",
+      "valid": true
+    },
+    {
+      "name": "ts-leading-zero",
+      "header": "X-Colmena-Timestamp",
+      "value": "01765200000",
+      "valid": false,
+      "note": "leading zero"
+    },
+    {
+      "name": "ts-plus-sign",
+      "header": "X-Colmena-Timestamp",
+      "value": "+1765200000",
+      "valid": false,
+      "note": "sign"
+    },
+    {
+      "name": "ts-fraction",
+      "header": "X-Colmena-Timestamp",
+      "value": "1765200000.0",
+      "valid": false,
+      "note": "fraction"
+    },
+    {
+      "name": "ts-exponent",
+      "header": "X-Colmena-Timestamp",
+      "value": "1.7652e9",
+      "valid": false,
+      "note": "exponent"
+    },
+    {
+      "name": "ts-zero",
+      "header": "X-Colmena-Timestamp",
+      "value": "0",
+      "valid": false,
+      "note": "below 1"
+    },
+    {
+      "name": "ts-above-2^53-1",
+      "header": "X-Colmena-Timestamp",
+      "value": "9007199254740992",
+      "valid": false,
+      "note": "above 2^53-1"
+    },
+    {
+      "name": "ts-max",
+      "header": "X-Colmena-Timestamp",
+      "value": "9007199254740991",
+      "valid": true,
+      "note": "2^53-1 (shape only; the clock check rejects it)"
+    },
+    {
+      "name": "nonce-canonical",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0ODw",
+      "valid": true,
+      "note": "16 bytes, 22 chars"
+    },
+    {
+      "name": "nonce-padded",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0ODw==",
+      "valid": false,
+      "note": "padding"
+    },
+    {
+      "name": "nonce-std-alphabet",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0O+w",
+      "valid": false,
+      "note": "'+' is the standard alphabet"
+    },
+    {
+      "name": "nonce-nonzero-trailing-bits",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0ODx",
+      "valid": false,
+      "note": "decodes to the same 16 bytes with lenient decoders; not canonical"
+    },
+    {
+      "name": "nonce-15-bytes",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0O",
+      "valid": false,
+      "note": "120 bits"
+    },
+    {
+      "name": "nonce-32-bytes",
+      "header": "X-Colmena-Nonce",
+      "value": "AAECAwQFBgcICQoLDA0ODwABAgMEBQYHCAkKCwwNDg8",
+      "valid": false,
+      "note": "exactly 16 bytes are required"
+    },
+    {
+      "name": "signature-canonical",
+      "header": "X-Colmena-Signature",
+      "value": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw",
+      "valid": true,
+      "note": "86 chars"
+    },
+    {
+      "name": "signature-padded",
+      "header": "X-Colmena-Signature",
+      "value": "yrOQ9x5PiwzFduvShc61bfJCdMJlX5RC2U9nLH-qQKyt0MhxKY1YouHqprPe-82an0MyCOAnGeRpksJWBUL0Cw==",
+      "valid": false,
+      "note": "padding"
+    },
+    {
+      "name": "target-canonical",
+      "header": "(request-target)",
+      "value": "/v1/edge/events",
+      "valid": true
+    },
+    {
+      "name": "target-with-query",
+      "header": "(request-target)",
+      "value": "/v1/edge/guest-passes?since=2026-12-09T18%3A30%3A00Z&limit=100",
+      "valid": true
+    },
+    {
+      "name": "target-empty-query",
+      "header": "(request-target)",
+      "value": "/v1/edge/events?",
+      "valid": false,
+      "note": "empty query: a proxy may drop the '?'"
+    },
+    {
+      "name": "target-double-slash",
+      "header": "(request-target)",
+      "value": "/v1/edge//events",
+      "valid": false,
+      "note": "empty segment"
+    },
+    {
+      "name": "target-dot-segment",
+      "header": "(request-target)",
+      "value": "/v1/edge/./events",
+      "valid": false,
+      "note": "dot segment"
+    },
+    {
+      "name": "target-percent-in-path",
+      "header": "(request-target)",
+      "value": "/v1/edge/%65vents",
+      "valid": false,
+      "note": "percent-encoding in the path"
+    },
+    {
+      "name": "target-matrix-param",
+      "header": "(request-target)",
+      "value": "/v1/edge/events;x=1",
+      "valid": false,
+      "note": "';' in the path"
+    },
+    {
+      "name": "target-trailing-slash",
+      "header": "(request-target)",
+      "value": "/v1/edge/events/",
+      "valid": false,
+      "note": "trailing slash"
+    },
+    {
+      "name": "target-pipe-in-query",
+      "header": "(request-target)",
+      "value": "/v1/edge/guest-passes?a=|",
+      "valid": false,
+      "note": "'|' is the field separator"
+    },
+    {
+      "name": "target-lowercase-pct",
+      "header": "(request-target)",
+      "value": "/v1/edge/guest-passes?a=%3a",
+      "valid": false,
+      "note": "percent-encoding must use uppercase hex"
+    },
+    {
+      "name": "target-absolute-form",
+      "header": "(request-target)",
+      "value": "https://api.colmena-app.com/v1/edge/events",
+      "valid": false,
+      "note": "origin-form only"
+    }
+  ]
+}
