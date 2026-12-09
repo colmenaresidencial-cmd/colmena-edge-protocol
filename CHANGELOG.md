@@ -52,7 +52,7 @@ clouds ignore the new event members (see `docs/io-controller-modbus.md`).
   `examples/payloads/io-config-sync-hint.json` and `relay-test.json`.
 - `DEVICE_HEALTH` optional members `variant`, `supportedVariants` and
   `ioController` (`configSource`, `appliedRevision`, `rejectedRevision`,
-  `rejectedCode`, and on `modbus-tcp` only `profile`, `connected`,
+  `rejectedCode`, and on `modbus-tcp` only `profile`, `relays`, `inputs`, `connected`,
   `lastGoodReadAt`, `firmware`, `lastErrorCode`; `lastRelayTest`).
   Examples `examples/payloads/device-health-io-controller-*.json`.
 - `ACCESS_RESULT` optional member `relayError` (only with

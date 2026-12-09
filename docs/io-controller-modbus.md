@@ -62,7 +62,7 @@ except `COLMENA_MODBUS_ADDR`.
 
 | Key | Default | Validation (edged MUST refuse to start on any violation, like a bad GPIO map) |
 |---|---|---|
-| `COLMENA_MODBUS_ADDR` | — (required) | `<ipv4>` or `<ipv4>:<port>`. IPv4 **literal** only (no host names, no DNS). Address in RFC 1918 or `169.254.0.0/16`, or `127.0.0.0/8` only together with `COLMENA_MODBUS_IFACE=` (empty, simulator). Not a network or broadcast address. Port 1–65535, default `502`. |
+| `COLMENA_MODBUS_ADDR` | — (required) | `<ipv4>` or `<ipv4>:<port>`. IPv4 **literal** only (no host names, no DNS). Address in RFC 1918 or `169.254.0.0/16`, or `127.0.0.0/8` only together with `COLMENA_MODBUS_IFACE=` (empty, simulator). Last octet 1–254: the prefix of the module link is not known to edged or the cloud, so "not a network or broadcast address" is defined as `.0` and `.255` refused (the reference link is a /30, §6.1). Port 1–65535, default `502`. |
 | `COLMENA_MODBUS_UNIT_ID` | `1` | Integer 1–247 (0 is broadcast: rejected). |
 | `COLMENA_MODBUS_PROFILE` | `waveshare-eth-relay` | A profile id known to this edged build (§3). |
 | `COLMENA_MODBUS_RELAYS` | `8` | Integer 1–`min(MaxPhysicalSlot, profile.relays)` = 1–8. |
@@ -249,7 +249,7 @@ Snapshot member semantics on the bridge:
 | `ioController` in the snapshot | Bridge action |
 |---|---|
 | member absent (old cloud) | keep whatever it runs now; no change. |
-| `null` | no cloud config: delete the persisted cloud file if any (§4.4) and run the bootstrap plan. The backend MUST NOT emit `null` for a bridge that has a saved config (there is no delete endpoint in v1). |
+| `null` | no cloud config: delete the persisted cloud file if any (§4.4) and run the bootstrap plan. When the running plan came from that file (`configSource = CLOUD`), this is a plan change: restart exactly as in §4.3 step 4; otherwise nothing changes (a GPIO/piTest bridge with no file is untouched). The backend MUST NOT emit `null` for a bridge that has a saved config (there is no delete endpoint in v1). |
 | object | validate and apply (§4.3). |
 
 A bridge that fails to fetch the snapshot keeps its current config.
@@ -380,6 +380,8 @@ contract, on every variant:
     "rejectedRevision": null,
     "rejectedCode": null,
     "profile": "waveshare-eth-relay",
+    "relays": 8,
+    "inputs": 8,
     "connected": true,
     "lastGoodReadAt": "2026-12-09T18:04:05.123Z",
     "firmware": "V2.00",
@@ -401,7 +403,8 @@ contract, on every variant:
 | `supportedVariants` | §2.3. |
 | `ioController.configSource` | `CLOUD` (running from `io-controller.json`) or `LOCAL` (bootstrap). |
 | `appliedRevision` | Revision of the cloud config running now; `null` when `LOCAL`. |
-| `rejectedRevision` / `rejectedCode` | Last cloud config refused (§4.3), `null` when none since start. |
+| `rejectedRevision` / `rejectedCode` | Last cloud config refused (§4.3), `null` when none since start. Both go back to `null` when a later revision is accepted (applied or recorded as equal, §4.3 step 2), so a non-null pair always describes the newest revision the bridge has seen. |
+| `relays`, `inputs` | `modbus-tcp` only, SHOULD be sent: the effective used relay and input counts of the running plan (cloud file or `hardware.env`). They let the cloud enforce the slot/input range (§7.3, §7.4) for a bridge that runs its bootstrap with no cloud config. |
 | `profile`, `connected`, `lastGoodReadAt`, `firmware`, `lastErrorCode` | Only meaningful on `modbus-tcp`; omitted on other variants. `connected` = TCP up **and** module ready (control mode Normal). `lastGoodReadAt` = last successful Modbus response of any kind, `null` if none since start. `firmware` omitted if unknown. `lastErrorCode` = last module error code (§6.4) since the last good read, `null` when healthy. |
 | `lastRelayTest` | Outcome of the last `RELAY_TEST` (§7.4); omitted when none since start. |
 
@@ -416,7 +419,8 @@ Rules:
 - Old backends ignore these members (unknown properties). The backend
   stores them by presence, like the guest-pass fields.
 - `schemas/events/device-health.schema.json` gains these members (module
-  members forbidden unless `variant` is `modbus-tcp`; `profile`,
+  members, `relays` and `inputs` included, forbidden unless `variant` is
+  `modbus-tcp`; `ioController` only together with `variant`; `profile`,
   `connected`, `lastGoodReadAt` and `lastErrorCode` required when it is).
 
 ## 6. edged runtime behaviour on `modbus-tcp`
@@ -602,7 +606,12 @@ Request:
   modbus before/after — nothing secret exists to redact); enqueue the
   `IO_CONFIG_SYNC` hint (commandId `ios:<bridgeId>:<revision>`) for
   after-commit delivery. `200` with the §7.1 body. Saving an identical config
-  is a no-op (`200`, same revision, no audit row, no hint).
+  is a no-op (`200`, same revision, no audit row, no hint). "Identical"
+  compares `variant` and `modbus` with the §2.2 defaults applied (the
+  canonical form of §4.3 step 2). A save that only changes
+  `modulePasswordChanged` updates `modulePasswordChangedAt`, `updatedAt/By`
+  and writes the audit row, but keeps the revision and sends no hint (the
+  bridge never sees the attestation).
 
 ### 7.3 NC and slot range on access points
 
@@ -611,9 +620,15 @@ whose **configured** `variant` is `modbus-tcp`, or whose **reported**
 `variant` is `modbus-tcp`:
 
 - `noNc = "NC"` → `422`, field `noNc`, code `NC_NOT_SUPPORTED_ON_MODBUS`.
-- `slotNumber` > configured `relays` → `422`, field `slotNumber`,
-  `OUT_OF_RANGE`; `diInputNumber` > `inputs` → `422`, field
-  `diInputNumber`, `OUT_OF_RANGE`.
+- `slotNumber` > `relays` → `422`, field `slotNumber`, `OUT_OF_RANGE`;
+  `diInputNumber` > `inputs` → `422`, field `diInputNumber`,
+  `OUT_OF_RANGE`.
+
+The limits `relays` / `inputs` are, in order: the saved cloud config's
+(when its `variant` is `modbus-tcp`); else the last reported
+`ioController.relays` / `ioController.inputs` (§5); else the profile's
+maximum (8 / 8). edged stays the backstop (`SLOT_OUT_OF_RANGE`, §4.3
+step 7).
 
 Other bridges keep today's rules (NC allowed with the admin warning).
 
@@ -622,7 +637,8 @@ Other bridges keep today's rules (NC allowed with the admin warning).
 The existing test-open needs an access point; the installer must click
 relays **before** any AP exists, so this is a new command.
 
-Request `{ "slot": 3 }` (1–`relays`, else `422 OUT_OF_RANGE`). Preconditions:
+Request `{ "slot": 3 }` (1–`relays`, with `relays` resolved as in §7.3,
+else `422 OUT_OF_RANGE`). Preconditions:
 the bridge reported `variant = "modbus-tcp"` (else `409
 RELAY_TEST_UNSUPPORTED`; GPIO/piTest bridges keep the AP-based "Probar
 relé"). Cooldown: one test per bridge+slot every 2 s (`429` with

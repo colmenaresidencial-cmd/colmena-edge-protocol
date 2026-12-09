@@ -241,6 +241,8 @@ are failing, and it will fail closed once the cache passes `staleAfterSec`.
     "rejectedRevision": null,
     "rejectedCode": null,
     "profile": "waveshare-eth-relay",
+    "relays": 8,
+    "inputs": 8,
     "connected": true,
     "lastGoodReadAt": "ISO-8601 or null",
     "firmware": "V2.00",
@@ -250,8 +252,9 @@ are failing, and it will fail closed once the cache passes `staleAfterSec`.
 }
 ```
 
-`profile`, `connected`, `lastGoodReadAt`, `firmware` and `lastErrorCode`
-appear only on `modbus-tcp`. The bridge sends an extra `DEVICE_HEALTH` at
+`profile`, `relays`, `inputs`, `connected`, `lastGoodReadAt`, `firmware`
+and `lastErrorCode` appear only on `modbus-tcp`; `ioController` comes only
+together with `variant` and `supportedVariants`. The bridge sends an extra `DEVICE_HEALTH` at
 once (at most one extra per 5 s) when `connected` changes, when a cloud
 config is applied or rejected, and after a `RELAY_TEST`. Module health does
 not change `status`. Full semantics in

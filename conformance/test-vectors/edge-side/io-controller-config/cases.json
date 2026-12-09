@@ -971,6 +971,62 @@
       }
     },
     {
+      "name": "address-network-octet-zero",
+      "description": "Last octet 0: refused as a network address (the link prefix is unknown, §2.2).",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.0",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
+      "name": "address-last-octet-255",
+      "description": "Last octet 255: refused as a broadcast address (§2.2), although it is inside RFC 1918.",
+      "function": "validateCloudConfig",
+      "supportedVariants": [
+        "cm4-gpio",
+        "modbus-tcp"
+      ],
+      "config": {
+        "schemaVersion": 1,
+        "revision": 7,
+        "variant": "modbus-tcp",
+        "modbus": {
+          "address": "192.168.50.255",
+          "port": 502,
+          "unitId": 1,
+          "profile": "waveshare-eth-relay",
+          "relays": 8,
+          "inputs": 8,
+          "timeoutMs": 300,
+          "pollMs": 100
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "rejectedCode": "INVALID_ADDRESS"
+      }
+    },
+    {
       "name": "address-empty",
       "description": "Empty string.",
       "function": "validateCloudConfig",

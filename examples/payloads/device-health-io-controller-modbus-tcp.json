@@ -18,6 +18,8 @@
       "rejectedRevision": null,
       "rejectedCode": null,
       "profile": "waveshare-eth-relay",
+      "relays": 8,
+      "inputs": 8,
       "connected": true,
       "lastGoodReadAt": "2026-12-09T18:10:00.811Z",
       "firmware": "V2.00",
