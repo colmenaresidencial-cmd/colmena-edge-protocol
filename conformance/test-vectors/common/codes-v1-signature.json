@@ -1,0 +1,53 @@
+{
+  "description": "Ed25519 codes-v1 signatures (bridge -> POST /v1/edge/codes with capabilities [\"claim-v1\"], proof of possession of bridgePublicKey). signingString = \"colmena-edge-codes|v1|<bridgePublicKey>|<ts>\" encoded as UTF-8; publicKey (sent as bridgePublicKey) and signature are base64url WITHOUT padding (RFC 4648 §5); ts is Unix seconds (decimal, no leading zeros). Same seeds and ts as claim-v1-signature.json; the prefix differs so a signature of one endpoint never verifies at the other. privateKeySeedHex is the 32-byte RFC 8032 seed, for test use only.",
+  "vectors": [
+    {
+      "name": "valid-1",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-codes|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200000",
+      "signature": "t3Q7cpDLaEWInGG_W6dljCeYo3fx5rdkK4NCx6rM2BwU0zcy1pSMBtdl5fBo1sW0vUzNLTi96e-XSBXxIu4BDA",
+      "valid": true
+    },
+    {
+      "name": "tampered-ts",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200001,
+      "signingString": "colmena-edge-codes|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200001",
+      "signature": "t3Q7cpDLaEWInGG_W6dljCeYo3fx5rdkK4NCx6rM2BwU0zcy1pSMBtdl5fBo1sW0vUzNLTi96e-XSBXxIu4BDA",
+      "valid": false,
+      "note": "signature was made over ts-1; verifier must reject"
+    },
+    {
+      "name": "signed-by-other-key",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-codes|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200000",
+      "signature": "J8BfAO79zMDH6SwaBAKodig6t6yqBUJMnvmLWziXrLpFLIfT1kKazDHuRQm4Ik6wGjij_Zwj6Eo43ScTLkjoCg",
+      "valid": false,
+      "note": "signature by a different key than publicKey; verifier must reject"
+    },
+    {
+      "name": "cross-domain-claim-signature",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-codes|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200000",
+      "signature": "N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw",
+      "valid": false,
+      "note": "valid claim-v1 signature (claim-v1-signature.json valid-1, over \"colmena-edge-claim|v1|...\") presented as a codes signature; the domain-separated prefix makes it invalid; verifier must reject"
+    },
+    {
+      "name": "valid-2",
+      "privateKeySeedHex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "ts": 1765200037,
+      "signingString": "colmena-edge-codes|v1|11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo|1765200037",
+      "signature": "9BiLwW5N3Y-VEZXBq2Wv1D06o-d-V4oKGkw1SYxJoL8bhP098N4LvgxdfRCdnOvb_3KMiWdmAnwCng7ucTKyBQ",
+      "valid": true
+    }
+  ]
+}

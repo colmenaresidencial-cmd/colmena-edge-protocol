@@ -1,0 +1,13 @@
+{
+  "status": "CLAIMED",
+  "bridgeId": "5b0f3c2a-9e1d-4f7b-8a6c-2d4e6f8a0b1c",
+  "token": "5b0f3c2a-9e1d-4f7b-8a6c-2d4e6f8a0b1c.example-secret-not-a-real-token",
+  "tokenRotateAfter": "2027-03-08T18:00:00Z",
+  "cloudEndpoints": {
+    "events": "https://api.colmena-app.com/v1/edge/events",
+    "commands": "https://api.colmena-app.com/v1/edge/commands",
+    "heartbeat": "https://api.colmena-app.com/v1/edge/heartbeat"
+  },
+  "fraccionamientoName": "Fraccionamiento Ejemplo",
+  "label": "Caseta principal"
+}

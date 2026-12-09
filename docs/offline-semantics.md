@@ -165,12 +165,20 @@ tablet  ──HTTP / mDNS──►  edge  ──plugin──►  relay
 ```
 
 The edge bridge exposes a local HTTP endpoint (`http://edge.colmena.local:8080/open`)
-that the tablet falls back to. The endpoint requires the same bearer
-token as the cloud-mediated path; the bridge accepts it because the
-token was distributed during pairing and lives on the tablet's secure
-storage.
+that the tablet falls back to.
 
-This local fallback emits `ACCESS_RESULT` with
+> **Not available yet (pairing claim-v1).** This path assumed the tablet
+> held the bridge's bearer token, handed out during pairing. Under
+> [claim-v1](pairing-claim-v1.md) that token is delivered over TLS only to
+> the bridge that holds the private key; it MUST NOT be copied to a tablet,
+> accepted by the bridge's LAN API or sent over the LAN, where plain HTTP
+> would expose it. The local fallback therefore needs its own per-tablet
+> credential, which is a follow-up
+> ([pairing-claim-v1.md §7](pairing-claim-v1.md#7-out-of-scope-follow-ups)).
+> Until then bridges do not expose `/open` and the guard override needs the
+> cloud.
+
+Once it exists, this local fallback emits `ACCESS_RESULT` with
 `decisionSource: GUARD_OVERRIDE` so when the cloud reconnects the audit
 trail reflects what actually happened.
 
@@ -206,7 +214,7 @@ properties against the test vectors in `/conformance/test-vectors/`:
 - [ ] Reconnect: events replayed in `occurredAt` order
 - [ ] Reconnect: revocations processed before upserts
 - [ ] `validUntil`: credential stops working at the deadline, no cloud round-trip needed
-- [ ] Local HTTP fallback for guard tablet: same token, same audit shape
+- [ ] Local HTTP fallback for guard tablet (once specified): per-tablet credential, never the bridge bearer token; same audit shape
 - [ ] Guest passes (if supported): decided locally, never via `ACCESS_REQUEST`
 - [ ] Guest passes: every pass denied once the cache is older than `staleAfterSec`, or the clock reads more than `clockSkewToleranceSec` earlier than the last sync
 - [ ] Guest passes: a `ONE_TIME` pass admitted once per bridge; the admission survives a power cut

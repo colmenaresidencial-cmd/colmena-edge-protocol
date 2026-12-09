@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/codes-request.schema.json",
+  "title": "POST /v1/edge/codes — request body",
+  "description": "Anonymous request a bridge in wizard mode sends to get a pairing code bound to its Ed25519 key. When capabilities contains \"claim-v1\", the body MUST also carry ts and signature: an Ed25519 signature by the private key of bridgePublicKey over the UTF-8 bytes of \"colmena-edge-codes|v1|\" + bridgePublicKey + \"|\" + ts (proof of possession; the prefix differs from /claim's so signatures never cross endpoints). The cloud checks, in order: bridgePublicKey (400 INVALID_PUBLIC_KEY), then for claim-v1 the shape of ts/signature (400 INVALID_CLAIM), |now - ts| <= 300 s (400 CLAIM_CLOCK_SKEW with serverTime), the signature (401 INVALID_CLAIM_SIGNATURE). Requests without claim-v1 (legacy firmware, ADMIT path) need neither field and the cloud ignores them if present. Unknown members are ignored. See pairing-claim-v1.md §3.0 and §3.1; test vectors in conformance/test-vectors/common/codes-v1-signature.json.",
+  "type": "object",
+  "required": ["bridgePublicKey"],
+  "properties": {
+    "bridgePublicKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      "description": "The bridge's raw 32-byte Ed25519 public key, base64url without padding (RFC 4648 §5): exactly 43 characters, canonical encoding only (no padding, unused trailing bits zero). Any other spelling is 400 INVALID_PUBLIC_KEY, for legacy requests too."
+    },
+    "suggestedLabel": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional label the admin sees as the default when pairing."
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "string", "maxLength": 32 },
+      "description": "What the firmware supports. \"claim-v1\": the bridge claims its own identity with POST /v1/edge/claim, and this request must be signed (ts + signature). Unknown values are ignored."
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds when the request was signed, a plain JSON integer literal (no fraction, exponent or quotes; anything else is 400 INVALID_CLAIM), on the bridge clock corrected by the offset learned from a CLAIM_CLOCK_SKEW response. In the signing string it is written in canonical decimal (digits only, no leading zeros), rebuilt by the verifier from the parsed integer."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$",
+      "description": "Ed25519 signature (64 bytes) of \"colmena-edge-codes|v1|<bridgePublicKey>|<ts>\" by the private key matching bridgePublicKey, base64url without padding: exactly 86 characters, canonical encoding only."
+    }
+  },
+  "if": {
+    "properties": { "capabilities": { "type": "array", "contains": { "const": "claim-v1" } } },
+    "required": ["capabilities"]
+  },
+  "then": {
+    "required": ["bridgePublicKey", "capabilities", "ts", "signature"]
+  }
+}

@@ -59,6 +59,9 @@ docs/
   pairing.md             Commissioning flow: how a fresh Edge bridge connects
                          to a fraccionamiento's tenant in the cloud.
 
+  pairing-claim-v1.md    Normative contract of claim-v1: the bridge pulls its
+                         identity over TLS by signing with its Ed25519 key.
+
   offline-semantics.md   What the Edge bridge guarantees when the cloud is
                          unreachable. Critical for access control —
                          operations must NOT fail closed.
@@ -71,6 +74,8 @@ schemas/
   commands/              JSON Schema for every message cloud → edge.
   http/                  JSON Schema for bodies of the bridge pull
                          endpoints (e.g. GET /v1/edge/guest-passes).
+  pairing/               JSON Schema for the pairing claim
+                         (POST /v1/edge/claim request and responses).
   proto/plugin.proto     gRPC contract for the plugin SDK.
 
 examples/

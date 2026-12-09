@@ -1,0 +1,43 @@
+{
+  "description": "Ed25519 claim-v1 signatures (bridge -> POST /v1/edge/claim). signingString = \"colmena-edge-claim|v1|<publicKey>|<ts>\" encoded as UTF-8; publicKey and signature are base64url WITHOUT padding (RFC 4648 §5); ts is Unix seconds (decimal, no leading zeros). privateKeySeedHex is the 32-byte RFC 8032 seed, for test use only.",
+  "vectors": [
+    {
+      "name": "valid-1",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-claim|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200000",
+      "signature": "N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw",
+      "valid": true
+    },
+    {
+      "name": "tampered-ts",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200001,
+      "signingString": "colmena-edge-claim|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200001",
+      "signature": "N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw",
+      "valid": false,
+      "note": "signature was made over ts-1; verifier must reject"
+    },
+    {
+      "name": "signed-by-other-key",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-claim|v1|A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg|1765200000",
+      "signature": "-8cZEP4ZcabjS7KBC8W5syHUZLvT-kue0FDbjgNunTxlLNTeF2CGQBZ9Vim2X8CWE3k_ETo-nQAS034BY-rqDg",
+      "valid": false,
+      "note": "signature by a different key than publicKey; verifier must reject"
+    },
+    {
+      "name": "valid-2",
+      "privateKeySeedHex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "ts": 1765200037,
+      "signingString": "colmena-edge-claim|v1|11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo|1765200037",
+      "signature": "IYgssmkbsirnxhg9bgHhXB-ikHYXqSGPhpxLvVcrCT1gCRBxbUNV5PplVBTpRn-7VjSgEOMOfiP7QNgXdE5yCw",
+      "valid": true
+    }
+  ]
+}

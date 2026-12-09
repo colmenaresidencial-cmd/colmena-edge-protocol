@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/pairing/claim-response.schema.json",
+  "title": "POST /v1/edge/claim — 200 and 202 response bodies",
+  "description": "202 {status: PENDING} while no pending-claim bridge is bound to the signing key; the cloud uses the same body when no bridge has the key, when the bridge is revoked and when the key is only on unpaired code rows, so the endpoint is not an oracle. 200 {status: CLAIMED} carries a freshly minted identity once the admin has paired the code (or within 15 minutes of the claim, before the bridge's first authenticated call, to recover a lost response). Errors are problem responses, covered by claim-problem.schema.json: 400 INVALID_CLAIM, 400 CLAIM_CLOCK_SKEW (with serverTime, Unix seconds), 401 INVALID_CLAIM_SIGNATURE, 409 ALREADY_CLAIMED, 429 with Retry-After in delta-seconds. Before persisting a CLAIMED identity the bridge MUST check that every cloudEndpoints URL has the scheme and host of its bootstrap cloudBaseUrl. See pairing-claim-v1.md §3.3 and §4.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/pending" },
+    { "$ref": "#/$defs/claimed" }
+  ],
+  "$defs": {
+    "pending": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "description": "Exactly {status: PENDING}: no other member, so the body is identical for every not-yet-claimable case.",
+      "properties": {
+        "status": { "const": "PENDING" }
+      }
+    },
+    "claimed": {
+      "type": "object",
+      "required": ["status", "bridgeId", "token", "tokenRotateAfter", "cloudEndpoints", "fraccionamientoName", "label"],
+      "properties": {
+        "status": { "const": "CLAIMED" },
+        "bridgeId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\..+$",
+          "description": "Bearer token in the existing format <bridgeId>.<secret> (wire-protocol.md §4). Minted on this claim; it replaces any earlier hash. It travels only in this TLS response, never through the admin SPA or the LAN. The bridge MUST NOT log it."
+        },
+        "tokenRotateAfter": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudEndpoints": {
+          "type": "object",
+          "required": ["events", "commands", "heartbeat"],
+          "properties": {
+            "events": { "type": "string", "format": "uri", "pattern": "^https://" },
+            "commands": { "type": "string", "format": "uri", "pattern": "^https://" },
+            "heartbeat": { "type": "string", "format": "uri", "pattern": "^https://" }
+          }
+        },
+        "fraccionamientoName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Always present and non-empty: the cloud MUST send the name of the fraccionamiento the bridge was paired into. Shown on the bridge dashboard after the claim so the installer can spot a bridge paired to the wrong fraccionamiento (pairing-claim-v1.md §6)."
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

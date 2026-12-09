@@ -13,6 +13,93 @@ and the protocol adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Pairing claim-v1: the bridge pulls its identity over TLS instead of having
+it pushed over the LAN. **Security fix with breaking changes** for the bridge
+local API and for admin clients of codes minted with `claim-v1`; per the
+pre-1.0 rule it ships in the next minor (`0.2.0-alpha`). Bridges and codes
+without the `claim-v1` capability keep the old behaviour for now.
+
+### Added
+
+- `docs/pairing-claim-v1.md`: normative claim-v1 contract.
+- `POST /v1/edge/claim`: anonymous, Ed25519-signed claim polled by a bridge
+  in wizard mode; `202 PENDING` (same body for every not-yet-claimable case)
+  or `200 CLAIMED` with the identity; errors `INVALID_CLAIM`,
+  `CLAIM_CLOCK_SKEW` (with `serverTime`), `INVALID_CLAIM_SIGNATURE`,
+  `ALREADY_CLAIMED`, `429` with `Retry-After` in delta-seconds
+  (`schemas/pairing/claim-request.schema.json`,
+  `schemas/pairing/claim-response.schema.json`,
+  `schemas/pairing/claim-problem.schema.json`, examples in
+  `examples/payloads/claim-*.json`).
+- `POST /v1/edge/codes`: optional `capabilities` (e.g. `["claim-v1"]`);
+  `bridgePublicKey` must be a base64url-without-padding 32-byte key
+  (`400 INVALID_PUBLIC_KEY`).
+- Strict encoding rules for claim-v1 keys, signatures and `ts`: no padding,
+  no standard alphabet, no non-zero trailing bits, `ts` a plain integer
+  literal; keys are stored and compared only in canonical form.
+- `POST /v1/edge/pair`: `deliveryMode` (`CLAIM` or legacy `ADMIT`),
+  `publicKeyFingerprint` in `CLAIM` mode, `409 BRIDGE_KEY_IN_USE`.
+- `POST /v1/edge/codes` with `capabilities: ["claim-v1"]` MUST carry `ts`
+  and an Ed25519 `signature` over `colmena-edge-codes|v1|<bridgePublicKey>|<ts>`
+  (proof of possession, `pairing-claim-v1.md` §3.0): `400 INVALID_CLAIM`,
+  `400 CLAIM_CLOCK_SKEW` (with `serverTime`), `401 INVALID_CLAIM_SIGNATURE`.
+  Requests without `claim-v1` are unchanged. Domain-separated from the
+  `/claim` prefix. Schema `schemas/pairing/codes-request.schema.json`,
+  examples `examples/payloads/codes-request-claim-v1.json` and
+  `codes-request-legacy.json`, vectors
+  `conformance/test-vectors/common/codes-v1-signature.json` (including a
+  cross-domain case).
+- `409 BRIDGE_PENDING_CLAIM` on rotate-token for a bridge that has not
+  claimed yet (§3.5), and a problem-code table (§3.6).
+- `publicKeyFingerprint` display format: 4 groups of 4 lowercase hex
+  separated by spaces (`5647 5aa7 5463 474c`); the wire value stays 16
+  characters unbroken.
+- Conformance: Ed25519 claim signature vectors
+  (`conformance/test-vectors/common/claim-v1-signature.json`) and shape
+  vectors (`conformance/test-vectors/common/claim-v1-shape.json`).
+
+### Changed
+
+- Encoding rules: canonical spelling is a MUST for senders and receivers;
+  `ts` in a signing string is its canonical decimal text (digits only, no
+  leading zeros), rebuilt from the parsed integer.
+- `claim-problem.schema.json` also covers `POST /v1/edge/codes` errors and
+  adds `INVALID_PUBLIC_KEY`.
+- `POST /v1/edge/pair` binds the new bridge to the code's public key and, in
+  `CLAIM` mode, returns no `token`, `tokenRotateAfter` or `cloudEndpoints`.
+- `pairing.md`: flow, pairing-code and security properties rewritten for
+  claim-v1; the old statements that the token never leaves the bridge and
+  that a leaked code is useless are corrected.
+- `wire-protocol.md` §1: transport table lists `/v1/edge/codes` and
+  `/v1/edge/claim`, and `/v1/edge/pair` as admin-authenticated.
+- `pairing.md`: the Ed25519 keypair survives a factory reset, so re-pairing
+  needs the old bridge revoked first (else `409 BRIDGE_KEY_IN_USE`);
+  `bridgeLocalIp` is informational.
+- `offline-semantics.md` §6: the guard tablet's local fallback is not
+  available under claim-v1; it needs a per-tablet credential, never the
+  bridge bearer token (follow-up).
+
+### Deprecated
+
+- `deliveryMode: "ADMIT"` (codes minted without `claim-v1`): kept only for
+  bench units on old firmware; to be removed in a later release.
+
+### Removed
+
+- Bridge local API: `POST /admit` and the `/admit-token` page (`404`).
+
+### Security
+
+- Fixes cross-tenant adoption of an unpaired bridge through `POST /admit`
+  with a token minted in another tenant, and the bearer token crossing the
+  LAN in plain HTTP.
+- Fixes identity hijack through `POST /v1/edge/codes`: knowing a bridge's
+  public key no longer lets anyone mint a claim-v1 code bound to it, pair it
+  into their own tenant and have the genuine bridge claim that tenant's
+  identity. Documented residual: legacy (unsigned) codes can still squat a
+  key and block pairing with `409 BRIDGE_KEY_IN_USE` until `ADMIT` is
+  removed.
+
 ## [0.1.1-alpha] — 2026-12-02
 
 Guest passes decided offline at unattended entry readers. Every change is
