@@ -509,6 +509,16 @@ table this small).
 - The body is the cached raw bytes (§5.2 step 1); the caching wrapper MUST
   run for the signed paths only, on the `REQUEST` dispatch (not on the
   async re-dispatch of the SSE stream).
+- The caching filter MUST select the signed paths with the same
+  **normalised** path the dispatcher uses to pick the controller (the
+  security chain's request matcher), never by comparing the raw URI: a
+  raw `/v1/edge/%65vents` reaches `EdgeEventsController` (§2.5) and must
+  not skip the filter and its 1 MiB cap. The authenticator MUST fail closed
+  when a signed endpoint has no cached body: reject the request (`500`, or
+  `403 INVALID_REQUEST_SIGNATURE` when the headers are present), never
+  hash it as the empty body. Signature verification itself still uses the
+  raw target, so such a target is rejected at step 4 whenever the headers
+  are present.
 - A STG smoke test with a real signed request through Cloud Run's front
   end, including one with a query string, is part of the backend rollout
   (§11).
@@ -627,7 +637,7 @@ one error per logical call.
 |---|---|---|
 | Current token only (log, backup, support bundle, cloud-side leak) | full bridge impersonation, including the command stream and the next `TOKEN_ROTATE` | nothing: `403 SIGNATURE_REQUIRED` on every endpoint |
 | Previous token, inside the 24 h grace | same as above | nothing (same) |
-| Token + one captured signed request (from a log or a proxy) | — | nothing beyond that one request: after 90 s the clock rejects it, before that the nonce store does |
+| Token + one captured signed request (from a log or a proxy) | — | nothing beyond that one request, and only if the attacker delivers it before the bridge does and within 90 s (afterwards the nonce store, then the clock, reject it). If that request is the `/commands` opening, "one request" means one stream session (up to Cloud Run's request timeout), with the commands sent on it, including a `TOKEN_ROTATE`; a captured-after-delivery copy (a log line) is always refused |
 | Token + key (full disk image) | full impersonation | same; cure: revoke the row (unchanged) |
 | Key only | nothing | nothing (no bearer) |
 | Active TLS man-in-the-middle with a trusted certificate | everything | can still relay and drop live traffic, but can no longer forge requests or keep using the token after the session; endpoint pinning remains the defence against this |
@@ -641,6 +651,21 @@ Residual risks:
   Not worth a capability flag at `/codes` time (considered and rejected,
   §9).
 - **Legacy rows without a key** stay token-only until re-paired (R1).
+- **Streams opened before the flag**: a token-only `/commands` stream
+  opened during the legacy window is not closed when the flag is set
+  (§4.6); it lives until it drops or hits Cloud Run's request timeout
+  (`--timeout=3600s`), or until the genuine bridge's next subscription
+  replaces it on the same instance. After that, every reconnect needs a
+  signature. When an instance sets the flag it SHOULD complete any
+  emitter it holds for that bridge that was opened without a verified
+  signature; other instances are bounded by the timeout.
+- **Nonce table growth** is bounded by what verified signers send: only a
+  request that passed the signature (step 6) inserts a row, and each row
+  lives at most 180 s (`ts` up to 90 s in the future, plus 90 s). A
+  bridge whose key is stolen with its token, or a firmware loop, can
+  still insert at its request rate; the existing per-request cost (BCrypt)
+  dominates, and a per-bridge request rate limit, if ever added, belongs
+  before step 7.
 - **Nonce store loss** on a Postgres crash/failover (§5.4).
 - **Responses are not signed**: a tampered response needs a TLS break,
   which is out of scope.
@@ -763,8 +788,13 @@ its shape checks each `shape` entry.
   - order: a body over 1 MiB → `413` before anything else; a bad token →
     `401` (empty body) even with garbage signature headers; flag set
     and no headers → `SIGNATURE_REQUIRED`; partial headers → `INVALID_REQUEST_SIGNATURE`;
-    skew → `REQUEST_CLOCK_SKEW` with `serverTime`; replay of the same
-    request → `REPLAYED_NONCE`; `public_key NULL` + headers → accepted
+    skew → `REQUEST_CLOCK_SKEW` with `serverTime`, in both directions,
+    with `|now − ts|` = 90 s accepted and 91 s rejected; replay of the same
+    request → `REPLAYED_NONCE`; the same nonce under another bridge id is
+    not a replay; a request that fails the signature burns no nonce and
+    never sets the flag; a raw non-canonical path to a signed endpoint
+    (`/v1/edge/%65vents`) still goes through the body cap and, with
+    headers, is rejected; `public_key NULL` + headers → accepted
     token-only, flag stays `NULL`; flag `NULL` + valid signature → accepted
     and flag set once (one audit row for two concurrent first requests);
     previous token inside the grace + valid signature → accepted, previous
