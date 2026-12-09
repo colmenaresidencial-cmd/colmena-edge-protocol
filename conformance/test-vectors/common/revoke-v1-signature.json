@@ -1,0 +1,69 @@
+{
+  "description": "Ed25519 self-revoke-v1 signatures (bridge -> POST /v1/edge/self/revoke, see docs/bridge-self-revoke.md). signingString = \"colmena-edge-revoke|v1|<bridgeId>|<ts>\" encoded as UTF-8, where bridgeId is the lowercase canonical UUID of the bridge the bearer token authenticated and ts is Unix seconds in canonical decimal text. publicKey is the key stored on that bridge's row; publicKey and signature are base64url WITHOUT padding (RFC 4648 §5). Same seeds and ts as claim-v1-signature.json. privateKeySeedHex is the 32-byte RFC 8032 seed, for test use only.",
+  "vectors": [
+    {
+      "name": "valid-1",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-revoke|v1|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000",
+      "signature": "SwsB1ujnfF2fMH6t-j_RH8k3JMdffRZqDhNFdasNlKFpMZndIQ2yyV3WaYwnHL8CFf60BpextqyCMAMzg9nnBw",
+      "valid": true
+    },
+    {
+      "name": "tampered-ts",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "ts": 1765200001,
+      "signingString": "colmena-edge-revoke|v1|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200001",
+      "signature": "SwsB1ujnfF2fMH6t-j_RH8k3JMdffRZqDhNFdasNlKFpMZndIQ2yyV3WaYwnHL8CFf60BpextqyCMAMzg9nnBw",
+      "valid": false,
+      "note": "signature was made over ts-1; verifier must reject"
+    },
+    {
+      "name": "signed-by-other-key",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-revoke|v1|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000",
+      "signature": "bRdsFK9xpSo0hM4_aZy0I2aA5j6cdBO9ULi98XNXLo0lth_REoiMgO9mZ0dzvslBaB--97WF1lxlL9PQNpeIAA",
+      "valid": false,
+      "note": "signature by a different key (seed 9d61b1...7f60) than the key stored on the bridge row; verifier must reject"
+    },
+    {
+      "name": "cross-domain-claim-signature",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-revoke|v1|6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d|1765200000",
+      "signature": "N6hK9ylcRJqv-Fb4HEUk2WBDMFqy8kid1x6EAgQyyCo14HmLNXEYjxhY5DGa2gu25UG5gOYOUGEftOCItV-5Dw",
+      "valid": false,
+      "note": "valid claim-v1 signature (claim-v1-signature.json valid-1, over \"colmena-edge-claim|v1|<publicKey>|<ts>\") presented as a self-revoke signature; the domain-separated prefix makes it invalid; verifier must reject"
+    },
+    {
+      "name": "other-bridge-id",
+      "privateKeySeedHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "publicKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "bridgeId": "0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f",
+      "ts": 1765200000,
+      "signingString": "colmena-edge-revoke|v1|0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f|1765200000",
+      "signature": "SwsB1ujnfF2fMH6t-j_RH8k3JMdffRZqDhNFdasNlKFpMZndIQ2yyV3WaYwnHL8CFf60BpextqyCMAMzg9nnBw",
+      "valid": false,
+      "note": "valid-1's signature replayed with another bridgeId (a token of a different bridge holding the same key is impossible, but the signing string binds the id); verifier must reject"
+    },
+    {
+      "name": "valid-2",
+      "privateKeySeedHex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "bridgeId": "0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f",
+      "ts": 1765200037,
+      "signingString": "colmena-edge-revoke|v1|0b8e7c6d-5a4b-4c3d-9e2f-1a0b9c8d7e6f|1765200037",
+      "signature": "6I5MhBFhBOGGjnfQxGjxgcIaCYRptdHye-tFCCut8clCk10H8WPou-1Q6gt7SfMbdPZVUvDMWfE7OwhYeOZdDw",
+      "valid": true
+    }
+  ]
+}
