@@ -1082,7 +1082,7 @@ durable transaction.
 
 | # | Condition | Result |
 |---|---|---|
-| 1 | The hardware is frozen (wipe in progress), or the access point of the reader is unknown or not wired | DENY `PLUGIN_ERROR`, nothing consumed |
+| 1 | The hardware is frozen (the bridge is restarting onto a new I/O controller configuration), or the access point of the reader is unknown or not wired | DENY `PLUGIN_ERROR`, nothing consumed |
 | 2 | The list is not fresh: never synced, older than `staleAfterSec`, or the system clock more than `clockSkewToleranceSec` behind `syncedAt` | DENY `CACHE_STALE` |
 | 3 | Undecodable, or `keyId` not listed | DENY `UNKNOWN_CREDENTIAL` |
 | 4 | The signature does not verify | DENY `SIGNATURE_INVALID` |
