@@ -79,10 +79,10 @@ on the cloud side from the `occurredAt` timestamps.
 100k events, ~2 MB on disk), the edge MUST drop the OLDEST events and
 emit a `DEVICE_HEALTH` event with `buffer.dropped: <n>`. The cloud
 surfaces this in the admin SPA as a hard warning. Granted local guest-pass
-decisions (`method: GUEST_QR`, `decisionSource: EDGE_LOCAL`, `granted:
-true`) are never dropped: they record a physical entry the cloud must learn
-about, and the bridge also re-emits them from its pass-use outbox until the
-cloud acknowledges them ([wire-protocol.md §7.4](wire-protocol.md#74-bridge-cache-and-sync)).
+and resident decisions (`method: GUEST_QR` or `RESIDENT_QR`, `decisionSource:
+EDGE_LOCAL`, `granted: true`) are never dropped: they record a physical entry
+the cloud must learn about, and the bridge also re-emits them from its pass-use
+outbox until the cloud acknowledges them ([wire-protocol.md §7.4](wire-protocol.md#74-bridge-cache-and-sync)).
 
 ## 5. Cloud-side decisions
 

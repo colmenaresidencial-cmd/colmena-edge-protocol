@@ -190,6 +190,7 @@ are **signed endpoints**:
 | `GET /v1/edge/commands` | the opening request only (see §4.6) |
 | `GET /v1/edge/snapshot` | yes |
 | `GET /v1/edge/guest-passes` | yes |
+| `GET /v1/edge/resident-credentials` | yes |
 | `POST /v1/edge/events` | yes |
 | `POST /v1/edge/heartbeat` | yes |
 | `POST /v1/edge/self/revoke` | yes; the body signature of bridge-self-revoke §4.2 is kept and still verified |

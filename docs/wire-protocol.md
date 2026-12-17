@@ -23,11 +23,13 @@ token obtained during [pairing](pairing.md).
 | pairing only    | HTTPS `POST` (anonymous, Ed25519-signed)          | `/v1/edge/claim` ([claim-v1](pairing-claim-v1.md)) |
 | health probe    | HTTPS `POST` (auth required)                      | `/v1/edge/heartbeat`                      |
 | edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/guest-passes` (§7.3)            |
+| edge → cloud    | HTTPS `GET`, conditional (`If-None-Match`)        | `/v1/edge/resident-credentials` (§8.2)    |
 | decommission    | HTTPS `POST` (bearer + Ed25519-signed)            | `/v1/edge/self/revoke` ([self-revoke](bridge-self-revoke.md), §3.7) |
 
 Every bearer-authenticated bridge → cloud call (`/v1/edge/events`,
 `/v1/edge/commands` (its opening request), `/v1/edge/snapshot`,
-`/v1/edge/heartbeat`, `/v1/edge/guest-passes`, `/v1/edge/self/revoke`, and
+`/v1/edge/heartbeat`, `/v1/edge/guest-passes`, `/v1/edge/resident-credentials`,
+`/v1/edge/self/revoke`, and
 any bearer endpoint added later) is also signed with the bridge's Ed25519
 key (`X-Colmena-Timestamp`, `X-Colmena-Nonce`, `X-Colmena-Signature`) as
 specified in [bridge-request-signing.md](bridge-request-signing.md) §4.1,
@@ -153,6 +155,11 @@ receivers MUST ignore members they do not know. The `reason` enum gains
 `NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE` (§7.5). The schema is
 [`schemas/events/access-result.schema.json`](../schemas/events/access-result.schema.json).
 
+**Resident codes (0.1.1-alpha, additive).** A grant the bridge gave to a
+resident door code (§8) has `method: "RESIDENT_QR"` and `decisionSource:
+"EDGE_LOCAL"`, and always carries `credentialId` and `direction`. It has no
+`codeHash`. Denials send no event.
+
 **I/O controller field (additive).** An actuation that did not fire
 (`relayFired: false`) MAY carry `relayError`, a code saying why
 (`MODULE_DISCONNECTED`, `MODULE_TIMEOUT`, `MODBUS_EXCEPTION_<hh>`,
@@ -221,8 +228,8 @@ implements guest-pass sync (§7) adds:
 |---|---|
 | `guestPassesSyncedAt` | The cache's `syncedAt` (§7.4). Absent: the bridge does not implement guest passes. |
 | `guestPassCount` | Passes in the local cache. |
-| `pendingPassUses` | Local admissions whose `ACCESS_RESULT` the cloud has not acknowledged yet. |
-| `unknownCodeCount` | Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when `uptimeSeconds` drops. |
+| `pendingPassUses` | Local admissions whose `ACCESS_RESULT` the cloud has not acknowledged yet. Includes resident entries (§8). |
+| `unknownCodeCount` | Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), and resident codes denied by rows 2 to 4 of §8.4, counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when `uptimeSeconds` drops. |
 
 The cloud SHOULD alert operators when an `ONLINE` bridge reports a
 `guestPassesSyncedAt` more than 2 minutes old: it is reachable but its pulls
@@ -414,6 +421,10 @@ receipt the bridge schedules a pull of `GET /v1/edge/guest-passes` (§7.4).
   reconnect and periodically (§7.4).
 - `payload` is `{}` in 0.1.x; receivers MUST ignore any members.
 - A bridge without guest-pass support ignores the command (unknown type).
+- **It now means "pull your lists again".** A bridge with resident credentials
+  (§8) also pulls `GET /v1/edge/resident-credentials` on this hint. The cloud
+  sends it as well when a resident loses access or the feature is switched; a
+  bridge without §8 then makes one harmless pull of its guest list.
 
 Schema: [`schemas/commands/guest-passes-sync.schema.json`](../schemas/commands/guest-passes-sync.schema.json).
 
@@ -525,7 +536,8 @@ Each vector is a `.json` file describing an input message, the expected
 state transition, and the expected output message. Vectors are versioned
 alongside the protocol — a `0.1.0-alpha` implementation passes the
 `v0.1.0-alpha` vectors. The guest-pass vectors (§7) apply to
-implementations that claim guest-pass support; the I/O controller vectors
+implementations that claim guest-pass support, the resident vectors (§8) to
+those that claim resident credentials; the I/O controller vectors
 (`edge-side/io-controller-config/`) apply to bridges that implement the
 `modbus-tcp` variant.
 
@@ -947,6 +959,194 @@ seconds. Pinned by
   (§7.3); the list caps its `validUntil` at the cutoff. Once the guest's pass
   moves to a short code, the old long QR matches no cached pass and is
   denied at the reader.
+
+## 8. Resident credentials (0.1.1-alpha)
+
+A resident opens a **pedestrian door** by showing a QR that their phone makes
+and signs. It works without internet on both sides. The phone holds a P-256
+private key that cannot leave it; the cloud gives each bridge the public keys
+of the people who may enter now, and the bridge **always decides locally**.
+
+```
+phone ──── public key ────▶ cloud ◀─── GET /v1/edge/resident-credentials ─ bridge
+phone ──── QR (signed "key id + time") ────────────────▶ reader ─────────▶ bridge ──▶ relay
+                            cloud ◀─── ACCESS_RESULT (POST /v1/edge/events) bridge
+```
+
+The same readers read guest passes (§7) and resident codes. Nothing on this
+list is a secret: a stolen bridge cannot imitate a resident.
+
+### 8.1 Code format
+
+The QR text has exactly **122 characters**, only `0-9 A-Z`:
+`"CR1" + BASE32(body)`, where `body` has **74 bytes** (119 symbols).
+
+| Offset | Bytes | Field |
+|---|---|---|
+| 0 | 6 | `keyId`: the first 6 bytes of the SHA-256 of the public key (65 bytes) |
+| 6 | 4 | `time`: unsigned big-endian Unix seconds, in **cloud time** |
+| 10 | 64 | signature `r \|\| s`, 32 bytes each, big-endian, zero padded |
+
+- **BASE32**: Crockford alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, most
+  significant bit first, 592 bits and 3 zero bits. No separators and no
+  checksum. A decoder MUST reject non-zero padding bits and any other symbol;
+  unlike a guest short code (§7.2), `O` is not read as `0` nor `I` as `1`.
+- **Signature**: ECDSA P-256 with SHA-256 over 26 bytes: ASCII
+  `colmena-door-v1`, one `0x0A`, and bytes 0 to 9 of the body.
+- **Public key on the wire**: 65 bytes `04 || X || Y`, base64url without
+  padding, 87 characters, canonical (encoding it again gives the same string).
+- `CR1` is the version. A later format gets a new prefix.
+
+A bridge trims ASCII whitespace from both ends and upper-cases the read. With
+122 characters and the prefix `CR1` it is a **resident read**. Everything
+else goes, unchanged, to the guest-pass parser (§7.2). This check runs first.
+A bridge without this section finds a resident code malformed and denies it.
+
+Pinned by
+[`conformance/test-vectors/common/resident-door-code.json`](../conformance/test-vectors/common/resident-door-code.json).
+
+### 8.2 `GET /v1/edge/resident-credentials`
+
+Same mechanics as `GET /v1/edge/guest-passes` (§7.3): bridge-authenticated
+and signed, no parameters, strong `ETag` with `If-None-Match` and `304` (any
+tag the cloud issued for the same content, in either content coding),
+`X-Colmena-Generated-At` equal to `generatedAt`, `Cache-Control: no-store`.
+Above 50 000 credentials the answer is `503` with `Retry-After`, never a
+partial `200`.
+
+**200 body** ([`schemas/http/resident-credentials-response.schema.json`](../schemas/http/resident-credentials-response.schema.json)):
+
+```json
+{
+  "protocolVersion": "0.1.1-alpha",
+  "generatedAt": "2026-12-17T00:00:00.000Z",
+  "staleAfterSec": 86400,
+  "clockSkewToleranceSec": 300,
+  "codeMaxAgeSec": 20,
+  "codeMaxFutureSec": 10,
+  "reopenAfterSec": 15,
+  "doors": ["<accessPointId>"],
+  "credentials": [
+    {"credentialId": "<uuid>", "kind": "PHONE_KEY", "keyId": "b18b86ce1389", "publicKey": "<87 characters>"}
+  ]
+}
+```
+
+All members are required.
+
+| Field | Meaning |
+|---|---|
+| `staleAfterSec` | Maximum age of the list before every resident code is denied. 60 to 604800. |
+| `clockSkewToleranceSec` | How far the system clock may read behind `syncedAt` before the list counts as stale. 0 to 3600. It is never applied to the time of a code. |
+| `codeMaxAgeSec` | Oldest code accepted. 5 to 120. |
+| `codeMaxFutureSec` | How far ahead a code may be. 0 to 60. |
+| `reopenAfterSec` | Least difference between the times of two codes of one key at one door. 0 to 300. |
+| `doors` | Access points of **this** bridge that a resident code opens, ascending. A code is denied at any other reader, so a reader at a vehicle gate never opens with it. |
+| `credentials[]` | Ascending by `credentialId`. `kind` is an open string: a bridge skips a kind it does not know. `PHONE_KEY` has `keyId` (12 lowercase hex) and `publicKey`. |
+
+**Cloud rules**
+
+- The list is complete, never a delta: a key that is absent no longer opens.
+- It carries no names and no user ids.
+- With the feature off in the community the answer is `200` with empty `doors`
+  and `credentials`, never `404`.
+- **An empty list is sent only when "off" was really read.** When the cloud
+  cannot read whether the feature is on, it MUST answer `5xx`; an empty list
+  would erase every key of the bridge.
+- `ETag`: a strong hash of everything in the body except `generatedAt`.
+- A cloud MUST NOT serve this list before it implements §8.5.
+
+**Bridge rules.** Pull on every connect, on every `GUEST_PASSES_SYNC` hint
+(§3.6, same debounce) and every 60 seconds; single flight. Discard a response
+whose `generatedAt` is not later than the stored `syncedAt`. Replace the whole
+list in one durable transaction. A `304` refreshes `syncedAt`; a `404` or any
+failure keeps the list. An invalid or duplicated **credential** is skipped and
+counted, it does not reject the list; a missing member or a parameter out of
+bounds does reject it. Wiping (§3.7) deletes the list, the uses and the sync
+state.
+
+### 8.3 Clock
+
+The time of a code is in cloud time, so the bridge judges it against
+`doorNow`, its estimate of the cloud clock. On each successful pull (`200`, or
+`304` with `X-Colmena-Generated-At`) it keeps in memory `generatedAt` and the
+midpoint of the request on its monotonic clock, unless the round trip took
+more than 4 seconds. `doorNow` is `generatedAt` plus the monotonic time since
+that midpoint; before the first pull of the process, the system clock.
+`age = doorNow - time`, in whole seconds.
+
+### 8.4 Local decision
+
+First match wins. From row 2 on, the check and the insert of the use are one
+durable transaction.
+
+| # | Condition | Result |
+|---|---|---|
+| 1 | The hardware is frozen (the bridge is restarting onto a new I/O controller configuration), or the access point of the reader is unknown or not wired | DENY `PLUGIN_ERROR`, nothing consumed |
+| 2 | The list is not fresh: never synced, older than `staleAfterSec`, or the system clock more than `clockSkewToleranceSec` behind `syncedAt` | DENY `CACHE_STALE` |
+| 3 | Undecodable, or `keyId` not listed | DENY `UNKNOWN_CREDENTIAL` |
+| 4 | The signature does not verify | DENY `SIGNATURE_INVALID` |
+| 5 | The access point is not in `doors` | DENY `WRONG_AP_SCOPE` |
+| 6 | `age > codeMaxAgeSec` | DENY `EXPIRED` |
+| 7 | `age < -codeMaxFutureSec` | DENY `NOT_YET_VALID` |
+| 8 | A use of this `keyId` at **any** door of the bridge has a code time equal to or later than `time` | DENY `ALREADY_USED` |
+| 9 | The newest use of this `keyId` at **this** door has a code time less than `reopenAfterSec` before `time` | DENY `ANTI_PASSBACK` |
+| 10 | Otherwise | GRANT |
+
+- Rows 8 and 9 compare only the times inside the codes, never a clock, so
+  correcting the clock of the bridge cannot lock anybody out. Row 9 exists
+  because the QR changes while it is held at the glass.
+- A grant follows §7.4 and §7.5: the use is durable before the relay fires,
+  the local `OPEN_AP` is `local-<useId>` and expires after 10 s, and the use is
+  the outbox of the event until the cloud acknowledges it.
+- **A denial sends no event.** Rows 2, 3 and 4 increment `unknownCodeCount`
+  (§2.3). A bridge never logs the code, the signature or the public key.
+
+The event of a grant:
+
+```json
+"payload": {
+  "accessPointId": "uuid",
+  "credentialId": "credentialId of the matched key",
+  "method": "RESIDENT_QR",
+  "granted": true,
+  "decisionSource": "EDGE_LOCAL",
+  "reason": "OK",
+  "relayFired": true,
+  "openedAt": "ISO-8601",
+  "direction": "ENTRY"
+}
+```
+
+`eventId` is the `useId`. There is no `codeHash`. When the open failed the
+event still says `granted: true`, with `relayFired: false`, `openedAt: null`
+and `reason: "PLUGIN_ERROR"`. Pinned by
+[`conformance/test-vectors/edge-side/resident-code-evaluator/`](../conformance/test-vectors/edge-side/resident-code-evaluator/cases.json).
+
+### 8.5 Cloud ingest
+
+For an `ACCESS_RESULT` with `method: "RESIDENT_QR"` and `decisionSource:
+"EDGE_LOCAL"` the transaction, deduplication and `202`/`5xx` rules of §7.6
+apply. Besides:
+
+- The owner of the key is found **whatever its state**: a key replaced, or a
+  session ended, before the event arrived still has an owner.
+- An unknown credential, a person who never had a home in the community of the
+  bridge, and `relayFired: false` are definitive: `202` and no entry.
+- When the person no longer had access at the time the event arrived, the
+  entry is recorded all the same and marked for support. The door did open.
+- The entry is dated `min(occurredAt, cloud clock)`.
+- It never sends an `OPEN_AP`.
+
+Pinned by
+[`conformance/test-vectors/cloud-side/resident-qr-ingest/`](../conformance/test-vectors/cloud-side/resident-qr-ingest/cases.json).
+
+### 8.6 Compatibility
+
+Additive. An older bridge never asks for the list and denies resident codes as
+malformed. An older cloud answers the endpoint `404`: a newer bridge is never
+synced and denies every resident code, so no entry can be lost. Guest passes
+do not change.
 
 ## Open questions for v0.2
 

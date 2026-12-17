@@ -64,12 +64,12 @@
         "pendingPassUses": {
           "type": "integer",
           "minimum": 0,
-          "description": "Added in 0.1.1-alpha. Local admissions whose ACCESS_RESULT the cloud has not acknowledged yet."
+          "description": "Added in 0.1.1-alpha. Local admissions whose ACCESS_RESULT the cloud has not acknowledged yet, resident entries included."
         },
         "unknownCodeCount": {
           "type": "integer",
           "minimum": 0,
-          "description": "Added in 0.1.1-alpha. Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when uptimeSeconds drops."
+          "description": "Added in 0.1.1-alpha. Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), and resident codes denied by rows 2 to 4 of wire-protocol.md §8.4, counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when uptimeSeconds drops."
         },
         "variant": {
           "$ref": "#/$defs/variant",

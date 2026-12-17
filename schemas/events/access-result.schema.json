@@ -44,11 +44,11 @@
         "credentialId": {
           "type": ["string", "null"],
           "format": "uuid",
-          "description": "Null when the credential was unknown/anonymous (e.g. unauthorized read). For a local guest-pass decision (method GUEST_QR, decisionSource EDGE_LOCAL) it is the pass's guestId."
+          "description": "Null when the credential was unknown/anonymous (e.g. unauthorized read). For a local guest-pass decision (method GUEST_QR, decisionSource EDGE_LOCAL) it is the pass's guestId; for a resident door code (method RESIDENT_QR) it is the credentialId of the matched key (wire-protocol.md §8)."
         },
         "method": {
           "type": "string",
-          "enum": ["HCE_PHONE", "RFID_CARD", "GUEST_QR", "LPR_PLATE", "GUARD_TAP", "INTERCOM"]
+          "enum": ["HCE_PHONE", "RFID_CARD", "GUEST_QR", "RESIDENT_QR", "LPR_PLATE", "GUARD_TAP", "INTERCOM"]
         },
         "granted": {
           "type": "boolean"
@@ -142,6 +142,31 @@
             "properties": {
               "credentialId": { "type": "string" },
               "codeHash": { "type": "string" },
+              "direction": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "A resident door code decided by the bridge (method RESIDENT_QR, decisionSource EDGE_LOCAL) always names the credential and the direction.",
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "method": { "const": "RESIDENT_QR" },
+              "decisionSource": { "const": "EDGE_LOCAL" }
+            },
+            "required": ["method", "decisionSource"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["credentialId", "direction"],
+            "properties": {
+              "credentialId": { "type": "string" },
               "direction": { "type": "string" }
             }
           }
