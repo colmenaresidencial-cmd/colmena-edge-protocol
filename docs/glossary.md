@@ -21,13 +21,14 @@ belongs to exactly one bridge.
 ### AuthMethod
 
 How a credential is presented at an AccessPoint. The protocol defines
-six values:
+seven values:
 
 | Value         | Means                                                          |
 |---------------|----------------------------------------------------------------|
 | `HCE_PHONE`   | Resident's smartphone acting as an NFC card (Host Card Emulation) |
 | `RFID_CARD`   | Physical RFID card (fallback for residents without a compatible phone) |
 | `GUEST_QR`    | Guest pass code shown by a guest: scanned by the caseta tablet, typed by a guard, or read by an unattended guest-pass reader |
+| `RESIDENT_QR` | QR a resident's phone signs, read by an unattended reader at a pedestrian door ([wire-protocol.md §8](wire-protocol.md#8-resident-credentials-011-alpha)) |
 | `LPR_PLATE`   | License plate recognized by a camera                            |
 | `GUARD_TAP`   | Caseta operator presses "Abrir" in the app — no credential, manual override |
 | `INTERCOM`    | Visitor calls via intercomunicador IP, guard decides            |

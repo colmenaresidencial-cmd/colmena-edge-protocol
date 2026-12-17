@@ -33,8 +33,20 @@ Linux or a CM4, configured from the admin through the cloud. Additive only:
 old bridges drop the new commands and ignore the new snapshot member, old
 clouds ignore the new event members (see `docs/io-controller-modbus.md`).
 
+Resident credentials: a resident opens a pedestrian door with a QR signed by
+their phone, decided by the bridge without internet (additive; see
+`docs/wire-protocol.md` §8).
+
 ### Added
 
+- Resident credentials (`wire-protocol.md` §8): code format `CR1`,
+  `GET /v1/edge/resident-credentials`, local decision table, cloud ingest.
+  Schema `schemas/http/resident-credentials-response.schema.json`;
+  `ACCESS_RESULT.method` gains `RESIDENT_QR`, which with `EDGE_LOCAL` requires
+  `credentialId` and `direction`. `GUEST_PASSES_SYNC` now means "pull your
+  lists again" (§3.6); `pendingPassUses` and `unknownCodeCount` include
+  residents (§2.3). Vectors `common/resident-door-code.json`,
+  `edge-side/resident-code-evaluator/` and `cloud-side/resident-qr-ingest/`.
 - `docs/io-controller-modbus.md`: normative I/O controller v1 contract
   (variant `modbus-tcp` and its `hardware.env` keys, the verified
   `waveshare-eth-relay` register profile with the mandatory local flash-on

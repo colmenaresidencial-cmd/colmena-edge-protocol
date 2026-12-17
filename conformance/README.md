@@ -108,6 +108,19 @@ For implementations that claim guest-pass support
 The codes in these fixtures are made up for the tests; they are listed in
 `fixtureCodes` so a reader can follow which code maps to which hash.
 
+## Resident credential vectors (0.1.1-alpha)
+
+For implementations that claim resident credentials
+([wire-protocol.md §8](../docs/wire-protocol.md#8-resident-credentials-011-alpha)):
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/common/resident-door-code.json` | phone, edge | Routing and decoding of a read, the signature, DER to `r\|\|s`, and the time a phone writes into a code |
+| `test-vectors/edge-side/resident-code-evaluator/` | edge | Local decision order, reuse and wait by code time, skipped credentials, side effects |
+| `test-vectors/cloud-side/resident-qr-ingest/` | cloud | Outcomes of local entries, including those that arrive after the person lost access |
+
+The keys in these fixtures are for tests only.
+
 ## Pairing claim-v1 vectors
 
 For every implementation of `POST /v1/edge/claim`
