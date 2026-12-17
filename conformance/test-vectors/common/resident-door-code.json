@@ -1,0 +1,349 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "The resident door code (wire-protocol.md §8.1). key: a test-only P-256 key (RFC 6979 A.2.5); never use it for a real phone. positive: every intermediate value of one code; a signature need not be deterministic, so a signer is checked by verifying, not by comparing. cases: parsing of a read at a QR reader. route RESIDENT: the trimmed, upper-cased read has 122 characters and starts with CR1; route GUEST: it goes unchanged to the guest-pass parser (§7.2). keyId and time are null when the code cannot be decoded; signatureValid is checked with key.publicKey and is null when there is nothing to check. derCases: conversion of the DER signature of the phone to r||s. clockCases: the time a phone writes into a code, from the stored reference and its clocks now (wallTime and serverTime in whole Unix seconds, elapsedMs since the phone started). referenceCases: what a phone does with the server time of an answer, by the round trip of the call.",
+  "key": {
+    "publicKey": "BGD-1LolWp0xyWHrdMY1bWjASbiSO2H6bOZpYi5g8p-2eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
+    "privateKeyHex": "C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721",
+    "keyId": "b18b86ce1389"
+  },
+  "positive": {
+    "time": 1797465600,
+    "message": "636f6c6d656e612d646f6f722d76310ab18b86ce13896b232600",
+    "der": "304602210084cb7cb88ff4cf6fe9024f942f0c22872f2d599f5ffb374229c9414dea13ecba022100b1154252fcf3e6026cf01b69c948052120d6ad0f50f586ddb6d9502ec0685fcc",
+    "raw": "84cb7cb88ff4cf6fe9024f942f0c22872f2d599f5ffb374229c9414dea13ecbab1154252fcf3e6026cf01b69c948052120d6ad0f50f586ddb6d9502ec0685fcc",
+    "code": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0"
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": "b18b86ce1389",
+        "time": 1797465600,
+        "signatureValid": true
+      }
+    },
+    {
+      "name": "valid-lower-case",
+      "input": "cr1p65rdkgkh5nj69g0gk5qse4fyk7pzt829ya2y312gwqjtpczbzxkegh9s50mvtgkxjxb25a2abyf7sg2dkr1pte9902j286pnm7n1xc6vpvdjm1er1m5zk0",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": "b18b86ce1389",
+        "time": 1797465600,
+        "signatureValid": true
+      },
+      "note": "A keyboard-wedge reader with Caps Lock inverted types lower case; the bridge upper-cases before decoding."
+    },
+    {
+      "name": "valid-trailing-cr-lf",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0\r\n",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": "b18b86ce1389",
+        "time": 1797465600,
+        "signatureValid": true
+      },
+      "note": "The reader ends the read with Enter; ASCII whitespace is trimmed from both ends."
+    },
+    {
+      "name": "length-121",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK",
+      "expected": {
+        "route": "GUEST",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "Not a resident read: goes to the guest parser, which finds it malformed."
+    },
+    {
+      "name": "length-123",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK00",
+      "expected": {
+        "route": "GUEST",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "Not a resident read: goes to the guest parser, which finds it malformed."
+    },
+    {
+      "name": "prefix-cr2",
+      "input": "CR2P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+      "expected": {
+        "route": "GUEST",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "A later format; this version does not know it."
+    },
+    {
+      "name": "symbol-u",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9SU0MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "U is not in the alphabet: undecodable."
+    },
+    {
+      "name": "letter-o-is-not-zero",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZKO",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "No O->0 leniency: undecodable, although with a 0 it is the valid code."
+    },
+    {
+      "name": "non-zero-padding",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK1",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "The last three bits of the last symbol are padding and must be zero: undecodable."
+    },
+    {
+      "name": "changed-signature-symbol",
+      "input": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9SA0MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": "b18b86ce1389",
+        "time": 1797465600,
+        "signatureValid": false
+      },
+      "note": "Decodes, but the signature does not verify."
+    },
+    {
+      "name": "changed-time",
+      "input": "CR1P65RDKGKH5NJ69G5GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+      "expected": {
+        "route": "RESIDENT",
+        "keyId": "b18b86ce1389",
+        "time": 1797465605,
+        "signatureValid": false
+      },
+      "note": "The signature of time 1797465600 presented with a time 5 s later."
+    },
+    {
+      "name": "guest-short-code-starting-with-cr1",
+      "input": "CR1K9MZD3XWPT2HN",
+      "expected": {
+        "route": "GUEST",
+        "keyId": null,
+        "time": null,
+        "signatureValid": null
+      },
+      "note": "16 symbols: still a guest short code, hashed and looked up as in guest-pass-code-hash.json."
+    }
+  ],
+  "derCases": [
+    {
+      "name": "r-and-s-with-leading-zero-byte",
+      "der": "304602210084cb7cb88ff4cf6fe9024f942f0c22872f2d599f5ffb374229c9414dea13ecba022100b1154252fcf3e6026cf01b69c948052120d6ad0f50f586ddb6d9502ec0685fcc",
+      "raw": "84cb7cb88ff4cf6fe9024f942f0c22872f2d599f5ffb374229c9414dea13ecbab1154252fcf3e6026cf01b69c948052120d6ad0f50f586ddb6d9502ec0685fcc",
+      "note": "DER adds 00 in front of a value whose top bit is set; it is stripped."
+    },
+    {
+      "name": "r-shorter-than-32-bytes",
+      "time": 1797465670,
+      "message": "636f6c6d656e612d646f6f722d76310ab18b86ce13896b232646",
+      "der": "3044021f3add6cc397fe9298a5f1aff4830e33acf3bda686ca719ead7b9bea93b2e62602210080a349ff9e457901ef06bc2aee881e13ab16ef45affa9fde0cd642de10ac1bb7",
+      "raw": "003add6cc397fe9298a5f1aff4830e33acf3bda686ca719ead7b9bea93b2e62680a349ff9e457901ef06bc2aee881e13ab16ef45affa9fde0cd642de10ac1bb7",
+      "code": "CR1P65RDKGKH5NJ69J600XDTV63JZZ95655Y6QZ90RE6EPF7FD6GV5737NDFEDYN4XJWRK818T9ZYF4AY81XW3BRAQEH0F17ARPXX2TZYMZVR6DCGPY22P1QDR",
+      "note": "r has fewer than 32 bytes; it is padded on the left. The code verifies with the same public key."
+    }
+  ],
+  "clockCases": [
+    {
+      "name": "clock-moved-ten-hours-forward",
+      "description": "Same start of the phone; its clock was moved 10 h forward. The code keeps the real time.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797501662,
+        "elapsedMs": 5060000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "expected": {
+        "time": 1797465660,
+        "source": "BOOT"
+      }
+    },
+    {
+      "name": "clock-moved-ten-hours-back",
+      "description": "Same start of the phone; its clock was moved 10 h back.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797429662,
+        "elapsedMs": 5060000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "expected": {
+        "time": 1797465660,
+        "source": "BOOT"
+      }
+    },
+    {
+      "name": "three-seconds-after-one-day",
+      "description": "3 s of difference after one day is drift of the boot clock: the wall clock wins.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797552005,
+        "elapsedMs": 91400000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "expected": {
+        "time": 1797552003,
+        "source": "WALL"
+      }
+    },
+    {
+      "name": "allowance-boundary",
+      "description": "|wall - mono| equal to the allowance (5 + 100000/20000 = 10 s) is still the wall clock.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797565612,
+        "elapsedMs": 105000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "expected": {
+        "time": 1797565610,
+        "source": "WALL"
+      }
+    },
+    {
+      "name": "just-over-allowance",
+      "description": "One second more than the allowance: the boot clock.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797565613,
+        "elapsedMs": 105000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "expected": {
+        "time": 1797565600,
+        "source": "BOOT"
+      }
+    },
+    {
+      "name": "restarted",
+      "description": "The phone restarted: the boot clock says nothing about the reference.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797466202,
+        "elapsedMs": 30000,
+        "bootId": "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b"
+      },
+      "expected": {
+        "time": 1797466200,
+        "source": "WALL"
+      }
+    },
+    {
+      "name": "no-boot-id",
+      "description": "The boot id cannot be read now.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": "7c0e2b8a-1f5d-4b1e-9a51-0d3c6e7f8a90"
+      },
+      "now": {
+        "wallTime": 1797502202,
+        "elapsedMs": 5600000,
+        "bootId": null
+      },
+      "expected": {
+        "time": 1797502200,
+        "source": "WALL"
+      }
+    },
+    {
+      "name": "no-stored-boot-id",
+      "description": "The boot id could not be read when the reference was taken.",
+      "stored": {
+        "serverTime": 1797465600,
+        "wallTime": 1797465602,
+        "elapsedMs": 5000000,
+        "bootId": null
+      },
+      "now": {
+        "wallTime": 1797466202,
+        "elapsedMs": 5600000,
+        "bootId": null
+      },
+      "expected": {
+        "time": 1797466200,
+        "source": "WALL"
+      }
+    }
+  ],
+  "referenceCases": [
+    {
+      "name": "quick-answer",
+      "hasPreviousReference": true,
+      "roundTripMs": 4000,
+      "expected": {
+        "reference": "STORE",
+        "repeatOnce": false
+      }
+    },
+    {
+      "name": "slow-answer-keeps-previous",
+      "hasPreviousReference": true,
+      "roundTripMs": 15000,
+      "expected": {
+        "reference": "KEEP_PREVIOUS",
+        "repeatOnce": false
+      }
+    },
+    {
+      "name": "slow-answer-without-previous",
+      "hasPreviousReference": false,
+      "roundTripMs": 15000,
+      "expected": {
+        "reference": "STORE",
+        "repeatOnce": true
+      }
+    }
+  ]
+}

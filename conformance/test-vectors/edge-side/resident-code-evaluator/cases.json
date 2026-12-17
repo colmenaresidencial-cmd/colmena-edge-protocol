@@ -1,0 +1,1078 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Local decisions on resident door codes (wire-protocol.md §8.4). Each case starts from given.json, replaces the top-level keys and the residentCredentialCache keys listed in givenOverrides, and applies its presentations in order on the same bridge, keeping the uses between them. doorNow is the bridge's estimate of the cloud time in whole Unix seconds (§8.3) and judges the time of the code; systemNow is its system clock and judges only the freshness of the list. Events are matched structurally (eventId, occurredAt, and openedAt when relayFired is true, are ignored). A denial never sends an event. On GRANT the bridge inserts a use, dispatches a local OPEN_AP whose commandId is `local-<useId>` and sends an ACCESS_RESULT whose eventId is that useId. given.relayOutcome is FIRED unless overridden with FAILED. `useId: null` in a fixture means any value.",
+  "cases": [
+    {
+      "name": "grant",
+      "description": "A listed key, a good signature and a fresh time open the door.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "grant-relay-failed",
+      "description": "The open failed: the entry was granted and is reported with relayFired false and PLUGIN_ERROR.",
+      "givenOverrides": {
+        "relayOutcome": "FAILED"
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "PLUGIN_ERROR",
+                  "relayFired": false,
+                  "openedAt": null,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "hardware-frozen",
+      "description": "Row 1. Nothing is consumed and nothing is decided about the code.",
+      "givenOverrides": {
+        "hardwareFrozen": true
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "PLUGIN_ERROR",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reader-access-point-not-wired",
+      "description": "Row 1. The access point of the reader has no relay.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "d7f9b1c3-4e6a-4b8c-8d0e-1f3a5b7c9d0e",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "PLUGIN_ERROR",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "never-synced",
+      "description": "Row 2.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "syncedAt": null,
+          "doors": [],
+          "credentials": []
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "CACHE_STALE",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stale-list",
+      "description": "Row 2. One second older than staleAfterSec.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "syncedAt": "2026-12-16T00:00:02Z"
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "CACHE_STALE",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stale-boundary",
+      "description": "Exactly staleAfterSec old is still fresh.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "syncedAt": "2026-12-16T00:00:03Z"
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system-clock-behind-sync",
+      "description": "Row 2. The system clock is 301 s behind syncedAt.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-16T22:54:59Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "CACHE_STALE",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "undecodable",
+      "description": "Row 3. Non-zero padding.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK1",
+          "expected": {
+            "decision": "DENY",
+            "reason": "UNKNOWN_CREDENTIAL",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "key-not-listed",
+      "description": "Row 3. A good code of a key that is not in the list.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR12VSHRG0NK1NJ69G0R8NG5H09TYX9YKVS6PXZ3WH76EPTCKN1K8PPYR94NS5QMMP60HVK9AJ2HY09BHWMPDM3MW9JMBX0BK0VBHBRHKWY1JQ9ANDWHT53RW0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "UNKNOWN_CREDENTIAL",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty-list",
+      "description": "After an empty list everything is denied.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "doors": [],
+          "credentials": []
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "UNKNOWN_CREDENTIAL",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "unknown-kind-and-invalid-key-are-skipped",
+      "description": "given.json also lists an unknown kind and a key that is not on the curve: both are skipped and the others work.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1FREQ7NA3G1NJ69G0V07CF99BD124YY6K6KBH4R9KAERESNTQ2HRBAF60SNKB0JA8APN4KFD26AS1DY1BBHTAPX46X04719QCMZVA7YCZGWH4G01BH7RKDNG",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "4d8f0a2b-3e5a-4c7d-9f1b-0a2b4c6d8e0f",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "signature-invalid",
+      "description": "Row 4. Signed by another key under a listed key id.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G08CPRANYXSXQQ8NZCYYCZXTCK5WCJE5JZ492CXG22NYMXJG0XQC30036DHE9XK3DYSP59RNGHMXWK1TYVPTVG5TCJK925HCA2SSP97RR",
+          "expected": {
+            "decision": "DENY",
+            "reason": "SIGNATURE_INVALID",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "door-not-listed",
+      "description": "Row 5. A reader at a vehicle gate never opens with a resident code.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "c2e4a6b8-3d5f-4a7b-9c1d-0e2f4a6b8c0d",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "WRONG_AP_SCOPE",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "age-20",
+      "description": "The oldest accepted code.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:20Z",
+          "doorNow": 1797465620,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "age-21",
+      "description": "Row 6.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:21Z",
+          "doorNow": 1797465621,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "EXPIRED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "age-minus-10",
+      "description": "The most advanced accepted code.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-16T23:59:50Z",
+          "doorNow": 1797465590,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "age-minus-11",
+      "description": "Row 7.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-16T23:59:49Z",
+          "doorNow": 1797465589,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "NOT_YET_VALID",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "same-code-again",
+      "description": "Row 8. A screenshot of a code that already opened.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:08Z",
+          "doorNow": 1797465608,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "ALREADY_USED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "same-code-at-another-door",
+      "description": "Row 8. Reuse is checked across every door of the bridge.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:03Z",
+          "doorNow": 1797465603,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:08Z",
+          "doorNow": 1797465608,
+          "accessPointId": "a1d3c5e7-2b4f-4c6d-8e0a-9b7c5d3e1f20",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "ALREADY_USED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "older-code-after-a-newer-one",
+      "description": "Row 8. A code older than the last one used is spent too.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:06Z",
+          "doorNow": 1797465606,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G597D3FTKAE49JB9QM9DA23JXDJN0KFGQS733CY2FY1Z0AYKYHWYVGF3CNS8E51GS230BHDH891TDTT5W07BZMNP3ASBP8T76KWXKA830",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:08Z",
+          "doorNow": 1797465608,
+          "accessPointId": "a1d3c5e7-2b4f-4c6d-8e0a-9b7c5d3e1f20",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "ALREADY_USED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "used-code-after-upload",
+      "description": "Row 8. A use the cloud already acknowledged still counts.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "uses": [
+            {
+              "useId": null,
+              "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+              "keyId": "b18b86ce1389",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "codeTime": 1797465600,
+              "uploadedAt": "2026-12-17T00:00:04Z"
+            }
+          ]
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:08Z",
+          "doorNow": 1797465608,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "ALREADY_USED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "newer-code-14-s-later",
+      "description": "Row 9. The QR changed while it was held at the glass.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:01Z",
+          "doorNow": 1797465601,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:14Z",
+          "doorNow": 1797465614,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69GE01BZK57T0C46GAGS7XRP6Z5019ACYE37HJPFYM5NS6AXHX4K32AW35Q9W4RRPNDBXGN894J64SYPR58MFK13NK55GG1XQNFEBD1A1WG",
+          "expected": {
+            "decision": "DENY",
+            "reason": "ANTI_PASSBACK",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "newer-code-15-s-later",
+      "description": "At reopenAfterSec the same door opens again.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:01Z",
+          "doorNow": 1797465601,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:15Z",
+          "doorNow": 1797465615,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69GFTH2A5PEKE0MJKGWZPNVN06JS06EP55VGPBB6BBAH4DY81S6KTCX88R7RVCP7N5EQBBQ535766AC2FF0MQTMPKQ46MMYJN0JGVF2QZQ0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "newer-code-at-another-door",
+      "description": "Row 9 looks only at the same door: the second door of an airlock opens at once.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:01Z",
+          "doorNow": 1797465601,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:05Z",
+          "doorNow": 1797465605,
+          "accessPointId": "a1d3c5e7-2b4f-4c6d-8e0a-9b7c5d3e1f20",
+          "qrPayload": "CR1P65RDKGKH5NJ69G597D3FTKAE49JB9QM9DA23JXDJN0KFGQS733CY2FY1Z0AYKYHWYVGF3CNS8E51GS230BHDH891TDTT5W07BZMNP3ASBP8T76KWXKA830",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "a1d3c5e7-2b4f-4c6d-8e0a-9b7c5d3e1f20",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system-clock-moved-back-between-uses",
+      "description": "The system clock is moved back 40 minutes between both reads. Rows 8 and 9 compare only code times, so nobody is locked out.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:01Z",
+          "doorNow": 1797465601,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-16T23:20:15Z",
+          "doorNow": 1797465615,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69GFTH2A5PEKE0MJKGWZPNVN06JS06EP55VGPBB6BBAH4DY81S6KTCX88R7RVCP7N5EQBBQ535766AC2FF0MQTMPKQ46MMYJN0JGVF2QZQ0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "another-resident-right-after",
+      "description": "Reuse and the wait are per key.",
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:01Z",
+          "doorNow": 1797465601,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        },
+        {
+          "systemNow": "2026-12-17T00:00:02Z",
+          "doorNow": 1797465602,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1FREQ7NA3G1NJ69G0V07CF99BD124YY6K6KBH4R9KAERESNTQ2HRBAF60SNKB0JA8APN4KFD26AS1DY1BBHTAPX46X04719QCMZVA7YCZGWH4G01BH7RKDNG",
+          "expected": {
+            "decision": "GRANT",
+            "reason": "OK",
+            "events": [
+              {
+                "eventType": "ACCESS_RESULT",
+                "matchMode": "structural",
+                "payload": {
+                  "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+                  "credentialId": "4d8f0a2b-3e5a-4c7d-9f1b-0a2b4c6d8e0f",
+                  "method": "RESIDENT_QR",
+                  "granted": true,
+                  "decisionSource": "EDGE_LOCAL",
+                  "reason": "OK",
+                  "relayFired": true,
+                  "direction": "ENTRY"
+                }
+              }
+            ],
+            "sideEffects": {
+              "useInserted": true,
+              "localOpenDispatched": true,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "expired-wins-over-already-used",
+      "description": "Row 6 comes before row 8.",
+      "givenOverrides": {
+        "residentCredentialCache": {
+          "uses": [
+            {
+              "useId": null,
+              "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+              "keyId": "b18b86ce1389",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "codeTime": 1797465600,
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentations": [
+        {
+          "systemNow": "2026-12-17T00:00:21Z",
+          "doorNow": 1797465621,
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "qrPayload": "CR1P65RDKGKH5NJ69G0GK5QSE4FYK7PZT829YA2Y312GWQJTPCZBZXKEGH9S50MVTGKXJXB25A2ABYF7SG2DKR1PTE9902J286PNM7N1XC6VPVDJM1ER1M5ZK0",
+          "expected": {
+            "decision": "DENY",
+            "reason": "EXPIRED",
+            "events": [],
+            "sideEffects": {
+              "useInserted": false,
+              "localOpenDispatched": false,
+              "unknownCodeCountDelta": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

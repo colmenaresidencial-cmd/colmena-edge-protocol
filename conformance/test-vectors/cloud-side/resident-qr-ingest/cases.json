@@ -1,0 +1,446 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "How the cloud ingests ACCESS_RESULT events of resident door codes on POST /v1/edge/events (wire-protocol.md §8.5). Each case gives the state when the event arrives (`now` is the cloud clock), the event and what the cloud MUST do. credential: LIVE, REPLACED or UNKNOWN. membershipInBridgeCommunity: ACTIVE, ENDED (a row that is not active) or NONE. outcome is null when no outcome is stored. 202 is answered only after the event was applied (committed) or definitively ignored. The cloud never sends an OPEN_AP for it: the relay already fired.",
+  "cases": [
+    {
+      "name": "entry-recorded",
+      "description": "The entry is recorded once, as a resident entry of the owner of the key.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_RECORDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:03Z"
+      }
+    },
+    {
+      "name": "duplicate-event-id",
+      "description": "The same eventId again: 202 and nothing else.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": [
+          "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f"
+        ]
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": null,
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "relay-not-fired",
+      "description": "Granted but the door did not open: no entry.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "PLUGIN_ERROR",
+          "relayFired": false,
+          "openedAt": null,
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "RELAY_NOT_FIRED",
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "denied-event",
+      "description": "A bridge sends no denials; if a later one does, it is acknowledged and nothing is stored.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": false,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "EXPIRED",
+          "relayFired": false,
+          "openedAt": null,
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": null,
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "foreign-community",
+      "description": "The owner of the key never had a home in the community of the bridge.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "NONE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "OUT_OF_SCOPE",
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "unknown-credential",
+      "description": "No key has that id.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "UNKNOWN",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "UNKNOWN_CREDENTIAL",
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "malformed-credential-id",
+      "description": "Not a UUID: acknowledged, nothing stored, so it does not block the buffer of the bridge.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "not-a-uuid",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": null,
+        "entryRecorded": false,
+        "openApSent": false
+      }
+    },
+    {
+      "name": "key-replaced-before-arrival",
+      "description": "The phone made a new key before the bridge could send the event. The entry still has an owner.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "REPLACED",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_RECORDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:03Z"
+      }
+    },
+    {
+      "name": "membership-ended",
+      "description": "Removed from the home before the event arrived: recorded, and marked.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ENDED",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_AFTER_ACCESS_ENDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:03Z"
+      }
+    },
+    {
+      "name": "account-blocked",
+      "description": "The account was blocked before the event arrived: recorded, and marked.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "BLOCKED",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_AFTER_ACCESS_ENDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:03Z"
+      }
+    },
+    {
+      "name": "session-revoked",
+      "description": "The session of the key was revoked before the event arrived: recorded, and marked. It can also be somebody who entered and logged out while the bridge was offline.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "REVOKED",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T00:00:03Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T00:00:03Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_AFTER_ACCESS_ENDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:03Z"
+      }
+    },
+    {
+      "name": "date-in-the-future",
+      "description": "An occurredAt after the cloud clock is recorded with the cloud time.",
+      "now": "2026-12-17T00:00:05Z",
+      "given": {
+        "credential": "LIVE",
+        "membershipInBridgeCommunity": "ACTIVE",
+        "accountStatus": "ACTIVE",
+        "sessionStatus": "ACTIVE",
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1f9e8d7c-6b5a-4c3d-9e2f-1a0b9c8d7e6f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-17T03:00:00Z",
+        "payload": {
+          "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+          "credentialId": "2b6d8f0a-1c3e-4a5b-8d7f-9e0a1b2c3d4e",
+          "method": "RESIDENT_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-17T03:00:00Z",
+          "direction": "ENTRY"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "outcome": "ENTRY_RECORDED",
+        "entryRecorded": true,
+        "openApSent": false,
+        "entryOccurredAt": "2026-12-17T00:00:05Z"
+      }
+    }
+  ]
+}
