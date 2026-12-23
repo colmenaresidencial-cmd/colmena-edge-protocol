@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/http/snapshot-plate-reads.schema.json",
+  "title": "GET /v1/edge/snapshot — plateReads member",
+  "description": "Value of the top-level `plateReads` member of the signed snapshot response (wire-protocol.md §9.1): whether the bridge forwards what its site's plate reader reads, and of which lanes. An object is that value. null means the cloud could not read the switch: the bridge keeps the value it had and asks again; it treats an object with a wrong type inside the same way. An absent member (old cloud) means off. Additive members MUST be ignored by readers that do not know them. Added after 0.1.1-alpha, additive.",
+  "oneOf": [
+    { "type": "null" },
+    { "$ref": "#/$defs/plateReads" }
+  ],
+  "$defs": {
+    "plateReads": {
+      "type": "object",
+      "required": ["enabled", "laneIds"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Reading is on for the community and at least one camera of this bridge has a lane. It says nothing about opening: only the cloud knows whether a read may open."
+        },
+        "laneIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": "Lanes whose reads the bridge sends, with the ids the reader uses. A read of any other lane is confirmed to the reader and not sent. Empty when enabled is false."
+        }
+      }
+    }
+  }
+}

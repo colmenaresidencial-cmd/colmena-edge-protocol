@@ -1,0 +1,24 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "0197e0c2-6f7a-7b11-9c55-0d8d3b0a1f10:0",
+  "eventType": "PLATE_READ",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-23T18:04:11.420Z",
+  "payload": {
+    "passageId": "0197e0c2-6f7a-7b11-9c55-0d8d3b0a1f10",
+    "revision": 0,
+    "laneId": "entrada-1",
+    "direction": "ENTRY",
+    "outcome": "READ",
+    "plateText": "ZZT660",
+    "candidates": [],
+    "pCorrect": 0.998,
+    "gateReady": true,
+    "ageMs": 310,
+    "validForMs": 9400,
+    "live": true,
+    "laneGuard": true,
+    "flags": { "stopped": true, "queuedBefore": false, "degraded": [] },
+    "release": "lpr-1.0.0"
+  }
+}

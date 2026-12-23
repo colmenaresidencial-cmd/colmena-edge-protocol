@@ -37,8 +37,29 @@ Resident credentials: a resident opens a pedestrian door with a QR signed by
 their phone, decided by the bridge without internet (additive; see
 `docs/wire-protocol.md` §8).
 
+Plate reads: the bridge forwards what a plate reader on site reads, and checks
+the lane itself before it fires an order the cloud sent on its own. Additive and
+off by default: old bridges ignore the new members and never send the event, old
+clouds never turn it on (see `docs/wire-protocol.md` §9).
+
 ### Added
 
+- Plate reads (`wire-protocol.md` §9): event `PLATE_READ` (§2.5), sent outside the
+  event buffer, schema `schemas/events/plate-read.schema.json`;
+  `GET /v1/edge/snapshot` top-level `plateReads` member (`{enabled, laneIds}` or
+  `null`; absent on old clouds), schema
+  `schemas/http/snapshot-plate-reads.schema.json`. Examples
+  `examples/payloads/plate-read-*.json` and `snapshot-plate-reads.json`.
+- `OPEN_AP` optional member `notIfOpenedSince`: the bridge fires only if it can
+  prove that the relay's last movement ended before that instant (lane guard,
+  §9.4), and otherwise answers with the new `relayError` `LANE_JUST_OPENED`.
+  Examples `examples/payloads/open-ap-plate-guarded.json` and
+  `access-result-lane-just-opened.json`.
+- `DEVICE_HEALTH` optional member `plateReader` (`connected`, `lastContactAt`,
+  `errorCode`), absent when no reader is linked (§2.3). Example
+  `examples/payloads/device-health-plate-reader.json`.
+- Conformance `conformance/test-vectors/edge-side/open-ap-lane-guard/` and
+  `edge-side/plate-read-mapping/`.
 - Resident credentials (`wire-protocol.md` §8): code format `CR1`,
   `GET /v1/edge/resident-credentials`, local decision table, cloud ingest.
   Schema `schemas/http/resident-credentials-response.schema.json`;
@@ -157,6 +178,10 @@ their phone, decided by the bridge without internet (additive; see
 
 ### Changed
 
+- `IO_CONFIG_SYNC` now means "read your snapshot again" (`wire-protocol.md`
+  §3.8): `commandId` may also be `snap:<bridgeId>:<uuid>`, for a change with no
+  revision. The old schema rejected it. Bridges already re-read the whole
+  snapshot on this hint.
 - Presets (`io-controller-modbus.md` §10): `MAG_LOCK` default pulse 4000 ms
   and NO (was 3000 ms, NC on the backend); `ELECTRIC_STRIKE` 4000 ms (was
   800 ms). Pre-fill only; stored access points keep their values.

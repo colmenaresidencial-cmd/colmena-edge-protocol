@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/device-health.schema.json",
   "title": "DEVICE_HEALTH event",
-  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha and the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
+  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5) and the state of the site's plate reader (plateReader; wire-protocol.md §2.3). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
   "type": "object",
   "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
   "additionalProperties": false,
@@ -84,6 +84,9 @@
         },
         "ioController": {
           "$ref": "#/$defs/ioControllerHealth"
+        },
+        "plateReader": {
+          "$ref": "#/$defs/plateReaderHealth"
         }
       },
       "dependentRequired": {
@@ -139,6 +142,27 @@
       "type": "string",
       "description": "Module / relay failure code (io-controller-modbus.md §6.4): MODULE_DISCONNECTED, MODULE_TIMEOUT, MODBUS_EXCEPTION_<hh> (exception code in two uppercase hex digits, e.g. MODBUS_EXCEPTION_02), IFACE_MISSING, BIND_FAILED, CONTROL_MODE_NOT_NORMAL, NC_NOT_SUPPORTED, SLOT_OUT_OF_RANGE, PULSE_OUT_OF_RANGE, SET_ON_FORBIDDEN, and UNSUPPORTED_ON_VARIANT for RELAY_TEST. Receivers MUST tolerate codes they do not know.",
       "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "plateReaderHealth": {
+      "type": "object",
+      "description": "Additive after 0.1.1-alpha. State of the link with the site's plate reader (wire-protocol.md §2.3). Absent when no reader is linked to this bridge. It does not change `status`, causes no extra heartbeat, and never says a count, a lane or a plate.",
+      "required": ["connected", "lastContactAt", "errorCode"],
+      "properties": {
+        "connected": {
+          "type": "boolean",
+          "description": "The last request to the reader was answered and authenticated."
+        },
+        "lastContactAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Last time that happened; null if never since start."
+        },
+        "errorCode": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "description": "The first that applies: READER_LINK_INVALID, READER_ADDRESS_REFUSED (the link file cannot be used); READER_CERT_MISMATCH, READER_UNAUTHORIZED (pair again); READER_UNREACHABLE, READER_PROTOCOL (cable, power or version); READER_OFF (it answers, but it is switched off); BRIDGE_CLOCK (the bridge does not trust its own clock); READER_CLOCK (the reader says its clock is not good). null when none does. Receivers MUST tolerate codes they do not know."
+        }
+      }
     },
     "ioControllerHealth": {
       "type": "object",

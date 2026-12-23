@@ -68,6 +68,11 @@
         "reason": {
           "type": "string",
           "description": "Free-text audit reason. Surfaced in admin SPA next to the AccessEvent row."
+        },
+        "notIfOpenedSince": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Additive after 0.1.1-alpha. An instant on the bridge's clock, derived from the occurredAt of a PLATE_READ this bridge sent. Its presence alone, whatever the `reason`, makes the order guarded: the bridge fires only if it can prove that the last movement of that relay ended before this instant, and otherwise answers relayFired false with relayError LANE_JUST_OPENED (wire-protocol.md §9.4). Absent: the order fires as always. Producers MUST omit it instead of sending null; a bridge that receives null, a non-string or an unparseable string treats the order as guarded and refuses it, and MUST NOT drop the command as undecodable. A bridge without plate reads ignores it, which is why PLATE_READ carries laneGuard."
         }
       }
     }

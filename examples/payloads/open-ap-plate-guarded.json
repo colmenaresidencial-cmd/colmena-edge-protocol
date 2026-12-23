@@ -1,0 +1,17 @@
+{
+  "protocolVersion": "0.1.0-alpha",
+  "commandId": "f2e7d998-b985-308e-8f50-738c112645fa",
+  "commandType": "OPEN_AP",
+  "issuedAt": "2026-12-23T18:04:11.802Z",
+  "expiresAt": "2026-12-23T18:04:16.130Z",
+  "payload": {
+    "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+    "requestedBy": {
+      "kind": "SYSTEM",
+      "displayName": "Lectura de placa"
+    },
+    "ttlMs": 1000,
+    "reason": "PLATE_READ",
+    "notIfOpenedSince": "2026-12-23T18:04:06.420Z"
+  }
+}
