@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/device-health.schema.json",
   "title": "DEVICE_HEALTH event",
-  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5) and the state of the site's plate reader (plateReader; wire-protocol.md §2.3). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
+  "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha, the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5) and the state of the site's plate reader (plateReader; wire-protocol.md §2.3). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
   "type": "object",
   "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
   "additionalProperties": false,
