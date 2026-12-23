@@ -161,6 +161,26 @@ is the host's set (§2.3). The cloud can reuse the same table for its own
 codes (§7.2); `UNKNOWN_PROFILE` and `VARIANT_NOT_SUPPORTED` cases are valid
 JSON Schema and are only caught by the profile catalogue and the host check.
 
+## Plate-read vectors
+
+For bridges that forward plate reads
+([wire-protocol.md §9](../docs/wire-protocol.md#9-plate-reads-additive)):
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/edge-side/open-ap-lane-guard/cases.json` | edge | When an `OPEN_AP` with `notIfOpenedSince` fires and what it answers otherwise (§9.4): the member in every shape, conditions a to e, equipment faults, what counts as a movement and as proof of rest, two access points on one relay, a pulse still running, clock steps |
+| `test-vectors/edge-side/plate-read-mapping/cases.json` | edge | From one read of the site's reader to the whole `PLATE_READ`, or to nothing (§9.2): what is repaired, what is dropped, what turns `gateReady` off, and the times of each attempt |
+
+Both are tables without a `given.json`; the `description` of each file defines
+its inputs. In the lane-guard table a case with `driver` (`timed` or `held`)
+applies to that kind of relay driver only; the others apply to every driver
+that sends `laneGuard: true`. Its clocks are two, so run it with an injected
+clock and not in real time. What a bridge answers when the ordered pulse itself
+fails depends on the driver and is not in the table. The mapping table uses the
+member names of the reference reader: an implementation with another reader
+maps its own names first. Every `expected.event` is valid against
+`schemas/events/plate-read.schema.json`. Plates are made up.
+
 ## Running
 
 The reference runner lives in the `colmena-edge` repository. From there:
