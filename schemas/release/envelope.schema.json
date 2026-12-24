@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/release/envelope.schema.json",
   "title": "Signed release envelope",
-  "description": "A signed document of docs/software-update.md §3: a release manifest or a list of keys, carried as the exact bytes that were signed. At most 65536 bytes. A reader MUST check the signature before it parses the document, and MUST NOT write the document again. Additive members MUST be ignored by readers that do not know them; they are not signed.",
+  "description": "A signed document of docs/software-update.md §3: a release manifest or a list of keys, carried as the exact bytes that were signed. At most 65536 bytes. A reader MUST check the signature before it parses the document, and MUST NOT write the document again. Member names are exact, and one repeated, also in another case, makes the envelope invalid (§3). Additive members MUST be ignored by readers that do not know them; they are not signed.",
   "type": "object",
   "required": ["manifest", "keyId", "signature"],
   "properties": {

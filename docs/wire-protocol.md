@@ -551,11 +551,11 @@ key until the row is deleted (it no longer releases it when it dispatches a
 A data-less hint, like `GUEST_PASSES_SYNC`. It means **read your snapshot
 again**: the bridge's I/O controller config changed, its plate reads did
 (§9.1), its wired readers did ([`wired-readers.md`](wired-readers.md) §1), or
-it has a new or a cancelled update order (§10). On receipt the bridge re-runs
-its snapshot reconcile and reads the top-level `ioController` member of the
-signed `GET /v1/edge/snapshot` (the config object, or `null` when the bridge has
-no cloud config; absent on old clouds) and the `plateReads`, `readers` and
-`softwareUpdate` members.
+it has a new or a cancelled update order or a list of keys (§10). On receipt
+the bridge re-runs its snapshot reconcile and reads the top-level
+`ioController` member of the signed `GET /v1/edge/snapshot` (the config object,
+or `null` when the bridge has no cloud config; absent on old clouds) and the
+`plateReads`, `readers` and `softwareUpdate` members.
 
 ```json
 {
@@ -1558,9 +1558,9 @@ deploy the cloud first, then the bridge.
 
 ## 10. Software update (additive)
 
-The cloud can order a bridge to replace its own program with a release the owner
-signed offline. The order is the top-level `softwareUpdate` member of
-`GET /v1/edge/snapshot`
+The cloud can order a bridge to replace its own program with a release signed with
+the owner's key, which the cloud does not have. The order is the top-level
+`softwareUpdate` member of `GET /v1/edge/snapshot`
 ([`schemas/http/snapshot-software-update.schema.json`](../schemas/http/snapshot-software-update.schema.json)),
 hinted by `IO_CONFIG_SYNC` (§3.8); the report is `software` in `DEVICE_HEALTH`
 (§2.3). There is no new command, event or endpoint. The normative contract is

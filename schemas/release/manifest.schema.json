@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/release/manifest.schema.json",
   "title": "Release manifest",
-  "description": "What one signed release is (docs/software-update.md §4). Schema version 1. A member repeated at any depth makes the document invalid. Some rules are not expressible here: `release` is the number of `version` (§2); `compatFrom` and `securityFloor` are not above `release`; no two files share `arch` and no two packages share `name`; `notes` holds printable characters only. Additive members MUST be ignored by readers that do not know them.",
+  "description": "What one signed release is (docs/software-update.md §4). Schema version 1. Some rules are not expressible here: member names are ASCII and exact, and none is repeated at any depth, also in another case (§3); `release` is the number of `version` (§2); `compatFrom` and `securityFloor` are not above `release`; no two files share `arch` and no two packages share `name`; `notes` holds printable characters only. Additive members MUST be ignored by readers that do not know them.",
   "type": "object",
   "required": [
     "schema",

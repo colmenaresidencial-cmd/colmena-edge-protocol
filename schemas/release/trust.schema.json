@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/release/trust.schema.json",
   "title": "List of keys",
-  "description": "The keys a bridge believes (docs/software-update.md §5). It replaces the whole list it had. Signed by a recovery key of the list it replaces, and only if trustVersion is higher. No key appears twice, in one list or in both; together they hold at most 16. Additive members MUST be ignored by readers that do not know them.",
+  "description": "The keys a bridge believes (docs/software-update.md §5). It replaces the whole list it had. Signed by a recovery key of the list it replaces, and only if trustVersion is higher. No key appears twice, in one list or in both; together they hold at most 16. Member names follow the rule of §3. The keys of the examples and the vectors MUST NOT be signed into a real list. Additive members MUST be ignored by readers that do not know them.",
   "type": "object",
   "required": ["schema", "kind", "trustVersion", "releaseKeys", "recoveryKeys"],
   "properties": {

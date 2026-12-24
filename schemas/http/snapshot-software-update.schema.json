@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/http/snapshot-software-update.schema.json",
   "title": "GET /v1/edge/snapshot — softwareUpdate member",
-  "description": "Value of the top-level `softwareUpdate` member of the signed snapshot response (docs/software-update.md §7): the order for this bridge and the newest list of keys. An object is that value. null means the cloud could not read it: the bridge keeps what it had. An absent member means a cloud without remote updates: there is no order. The bridge treats a value it cannot decode like null, and it MUST NOT cost the rest of the snapshot. Additive members MUST be ignored by readers that do not know them. Added after 0.1.1-alpha, additive.",
+  "description": "Value of the top-level `softwareUpdate` member of the signed snapshot response (docs/software-update.md §7): the order for this bridge and the next list of keys. An object is that value. null means the cloud could not read it: the bridge keeps what it had. An absent member means a cloud without remote updates: there is no order. The bridge treats a value it cannot decode like null, and it MUST NOT cost the rest of the snapshot. Additive members MUST be ignored by readers that do not know them. Added after 0.1.1-alpha, additive.",
   "oneOf": [
     {
       "type": "null"
@@ -17,7 +17,7 @@
       "required": ["trust", "target"],
       "properties": {
         "trust": {
-          "description": "Envelope of the newest list of keys, sent while the bridge reports an older updater.trustVersion. null otherwise.",
+          "description": "Envelope of the next list of keys: the one with the lowest trustVersion above the updater.trustVersion the bridge reports. Not the newest: a recovery key of the list before signs each one. null when there is none. While it is not null the bridge starts no new order.",
           "oneOf": [
             {
               "type": "null"

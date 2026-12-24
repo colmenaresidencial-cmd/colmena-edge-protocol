@@ -9,9 +9,9 @@ A bridge replaces its own program on order of the cloud, tries it, and goes back
 by itself when it does not work. Three rules come before everything else:
 
 - **The cloud chooses; the owner's signature authorizes.** The bridge runs only
-  programs signed offline with a key the cloud does not have. A stolen cloud can
-  only choose among programs the owner already signed, and never an older one
-  except the previous.
+  programs signed with the owner's release key, which the cloud does not have. A
+  stolen cloud can only choose among programs already signed, and never an older
+  one except the previous.
 - **The gates come first.** There is always a program to run. An update never
   opens a gate, never cuts a pulse and never makes the bridge forget a pass that
   was used.
@@ -67,6 +67,11 @@ colmena-edge-release|v1\n<document bytes>
 - An envelope has at most 65536 bytes.
 - Base64 carries its padding and has one spelling per value: a reader MUST refuse
   line breaks, the URL alphabet and trailing bits that are not zero.
+- Member names are exact, here and in the documents of §4 and §5, at any depth.
+  They MUST be ASCII, none may appear twice in one object, and none may differ only
+  in case from another one or from a name of this contract (`SHA256`). One reader
+  would take the first value, another the last and another none: with a second
+  `manifest` and `signature`, one envelope would be two signed releases.
 - **A reader MUST check the signature before it parses the document.** Everything
   wrong up to there is `BAD_SIGNATURE`.
 - Whoever stores or forwards an envelope MUST keep its text. Nobody writes the
@@ -104,11 +109,10 @@ The document of kinds `edged` and `edge-updater`
 | `files` | One program per processor, with its exact size |
 | `packages` | Optional. Installers for the installation by hand; the bridge does not use them |
 
-Every member but `packages` is required. Unknown members are ignored. A document
-that is not valid is `UNKNOWN_KIND`, and so is:
+Every member but `packages` is required, and `null` is a missing member. Unknown
+members are ignored. A document that is not valid is `UNKNOWN_KIND`, and so is:
 
-- a member name repeated at any depth, also in another case: one reader would take
-  the first value and another the last;
+- a member name that breaks the rule of §3;
 - `compatFrom` or `securityFloor` above `release`; two files with one `arch`;
 - `notes` with anything that is not printable text, which could disguise what the
   owner reads before he signs.
@@ -120,7 +124,7 @@ may start with a wrong clock.
 
 | Key | Signs | Kept |
 |---|---|---|
-| Release | `edged` | Offline, used for every release |
+| Release | `edged` | Where the cloud cannot read it. Used for every release |
 | Recovery | `trust`, `edge-updater` | Offline and apart, almost never used |
 
 A known key that signs a kind of the other role is `KEY_NOT_ALLOWED`: the everyday
@@ -137,7 +141,9 @@ The programs carry a first list, `trustVersion` 1. A document of kind `trust`
 ```
 
 - A recovery key **of the list in use** signs it, and `trustVersion` MUST be higher
-  than the one in use, or it is `NOT_NEWER`.
+  than the one in use, or it is `NOT_NEWER`. So the lists are a chain: after one
+  that changes the recovery keys, a bridge that missed it cannot check the later
+  ones. It gets them in order (§7).
 - `releaseKeys` may be empty: a stolen key can go before the next one exists.
   `recoveryKeys` never is.
 - `id` MUST be the one of its key (§3), and no key may appear twice, in one list or
@@ -191,9 +197,15 @@ them. Only the bridge's protect it.
 
 - A bridge runs each `orderId` at most once, also across restarts. The order stays
   in the snapshot until the cloud sees a final phase; repeating it is harmless.
-- `trust` carries the envelope of the newest list of keys while the bridge reports
-  an older `trustVersion`. The bridge applies it before the order.
-- A new or cancelled order queues an `IO_CONFIG_SYNC`
+- `trust` carries the envelope of **the next list of keys, not the newest**: the one
+  with the lowest `trustVersion` above the one the bridge reports, or `null` when
+  there is none. The bridge applies it and reports the new number, and then gets the
+  following one. The cloud MUST keep every list, and MUST refuse a new one that a
+  bridge with the list before it would refuse.
+- While `trust` is not `null` the bridge starts no new order: the key that signed it
+  may be in a list still to come.
+- A new or cancelled order, a new list of keys and a report with a new `trustVersion`
+  queue an `IO_CONFIG_SYNC`
   ([wire-protocol.md §3.8](wire-protocol.md#38-io_config_sync-io-controller-v1)).
   Losing it is harmless, because every reconnection reads the snapshot.
 - The download is public: `https` only, no bridge credentials, no redirects, never
@@ -279,4 +291,5 @@ does not know one answers `UNKNOWN_KIND`.
 pins §3 to §6: which documents are accepted, the code of each refusal, and the
 rotation of keys. The codes that depend on the machine (check 10 of §6, §8.2 for
 `FAILED` and `REVERTED`) are not in it. The keys in that file and in the examples
-are for tests: a program that ships MUST NOT believe them.
+are for tests: a program that ships MUST NOT believe them, and whoever signs MUST
+refuse a list that names one.
