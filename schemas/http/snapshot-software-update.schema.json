@@ -17,7 +17,7 @@
       "required": ["trust", "target"],
       "properties": {
         "trust": {
-          "description": "Envelope of the next list of keys: the one with the lowest trustVersion above the updater.trustVersion the bridge reports. Not the newest: a recovery key of the list before signs each one. null when there is none. While it is not null the bridge starts no new order.",
+          "description": "Envelope of the next list of keys: the one with the lowest trustVersion above the updater.trustVersion the bridge reports. Not the newest: a recovery key of the list before signs each one. null when there is none. While it is not null the bridge starts no INSTALL.",
           "oneOf": [
             {
               "type": "null"

@@ -202,12 +202,12 @@ them. Only the bridge's protect it.
   there is none. The bridge applies it and reports the new number, and then gets the
   following one. The cloud MUST keep every list, and MUST refuse a new one that a
   bridge with the list before it would refuse.
-- While `trust` is not `null` the bridge starts no new order: the key that signed it
-  may be in a list still to come.
-- A new or cancelled order, a new list of keys and a report with a new `trustVersion`
-  queue an `IO_CONFIG_SYNC`
-  ([wire-protocol.md §3.8](wire-protocol.md#38-io_config_sync-io-controller-v1)).
-  Losing it is harmless, because every reconnection reads the snapshot.
+- While `trust` is not `null` the bridge starts no `INSTALL`: the key that signed it
+  may be in a list still to come. A `REVERT` needs no key and does not wait.
+- A new or cancelled order and a new list of keys queue an `IO_CONFIG_SYNC`
+  ([wire-protocol.md §3.8](wire-protocol.md#38-io_config_sync-io-controller-v1)), and
+  so does a report with a new `trustVersion` when another list follows. Losing it is
+  harmless, because every reconnection reads the snapshot.
 - The download is public: `https` only, no bridge credentials, no redirects, never
   more than the signed size.
 

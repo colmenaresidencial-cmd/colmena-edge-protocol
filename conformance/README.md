@@ -197,9 +197,10 @@ before it orders it ([software-update.md](../docs/software-update.md)):
 
 One file with four tables; its `description` defines how to read them. An
 `envelope` is raw text, so spellings a parser would hide reach the reader
-unchanged. A cloud can skip `install`, `revert` and `trust`. Codes that depend on
-the machine (space, the program's own answer, the trial) are not here. The seeds in
-`keys` are public: a program that ships MUST NOT believe their keys.
+unchanged. A cloud can skip `install` and `revert`; `trust` is what it checks before
+it stores a list. Codes that depend on the machine (space, the program's own answer,
+the trial) are not here. The seeds in `keys` are public: a program that ships MUST
+NOT believe their keys.
 
 ## Running
 
