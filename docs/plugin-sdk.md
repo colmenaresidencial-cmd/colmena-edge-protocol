@@ -68,6 +68,12 @@ plugin-level event stays on the bridge: the daemon never forwards a guest-pass
 read to the cloud as an `ACCESS_REQUEST`. A plugin MUST NOT expose a read
 through any other channel.
 
+Whether the reader is at an entrance or at an exit is local bridge
+configuration too, next to the access point; the daemon attributes the
+direction to the reader, never to what the code says. A site with one totem
+per direction runs one reader instance per direction, each with its own
+device and access point.
+
 ## 3. The five principles
 
 Plugins MUST honor these properties. Conformance tests

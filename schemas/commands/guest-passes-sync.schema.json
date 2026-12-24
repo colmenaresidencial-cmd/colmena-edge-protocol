@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/guest-passes-sync.schema.json",
   "title": "GUEST_PASSES_SYNC command",
-  "description": "Cloud → Edge hint that the bridge's guest-pass list changed. It carries no pass data: the bridge reacts by pulling GET /v1/edge/guest-passes (wire-protocol.md §7.3). Losing a hint is harmless because the bridge also pulls on reconnect and periodically. Added in 0.1.1-alpha; a bridge that does not implement guest-pass sync ignores it like any unknown command.",
+  "description": "Cloud → Edge hint that the bridge's guest-pass list changed, `exits` included. It carries no pass data: the bridge reacts by pulling GET /v1/edge/guest-passes (wire-protocol.md §7.3). Losing a hint is harmless because the bridge also pulls on reconnect and periodically. Added in 0.1.1-alpha; a bridge that does not implement guest-pass sync ignores it like any unknown command.",
   "type": "object",
   "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "payload"],
   "additionalProperties": false,

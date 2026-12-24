@@ -72,9 +72,10 @@
             "TIMEOUT",
             "NOT_YET_VALID",
             "ANTI_PASSBACK",
-            "CACHE_STALE"
+            "CACHE_STALE",
+            "NOT_INSIDE"
           ],
-          "description": "NOT_YET_VALID, ANTI_PASSBACK and CACHE_STALE were added in 0.1.1-alpha for local guest-pass decisions (wire-protocol.md §7.5). A local guest-pass grant whose relay failed is reported with granted true, relayFired false and PLUGIN_ERROR. Receivers MUST tolerate values they do not know."
+          "description": "NOT_YET_VALID, ANTI_PASSBACK and CACHE_STALE were added in 0.1.1-alpha for local guest-pass decisions (wire-protocol.md §7.5). NOT_INSIDE (additive) is an exit reader's refusal of a known code whose holder is not inside (§7.5.1). A local guest-pass grant whose relay failed is reported with granted true, relayFired false and PLUGIN_ERROR. Receivers MUST tolerate values they do not know."
         },
         "relayFired": {
           "type": "boolean",
@@ -93,7 +94,7 @@
         "direction": {
           "type": ["string", "null"],
           "enum": ["ENTRY", "EXIT", null],
-          "description": "Added in 0.1.1-alpha. Which way the presentation was for, as the bridge's local config binds the reader. A guest-pass reader is ENTRY-only in 0.1.x. Absent or null when the bridge does not know."
+          "description": "Added in 0.1.1-alpha. Which way the presentation was for, as the bridge's local config binds the reader: a guest-pass reader is an ENTRY or an EXIT one (wire-protocol.md §7). Absent or null when the bridge does not know."
         },
         "relayError": {
           "type": ["string", "null"],
