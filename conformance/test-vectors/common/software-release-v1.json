@@ -1,0 +1,1015 @@
+{
+  "description": "Signed releases v1 (docs/software-update.md). An envelope is {manifest, keyId, signature}: manifest is the standard base64 (with padding) of the exact document bytes; signature is the standard base64 of Ed25519 over constants.signedPrefix (ASCII, it ends in one newline) followed by those bytes; keyId is the first 8 bytes of SHA-256 of the raw public key, lowercase hex. `trusts` holds the lists of keys a case names in `trust`. `documents`: open the envelope with that list and check the document by itself (§3 to §5); with padTo, first append spaces to the envelope until it has that many bytes. `install` and `revert`: the checks of an order (§6), once its document is accepted; the overrides replace top-level members of `given`, 0 in `installed` means there is none, and an empty variant that nobody knows it. `trust`: a list offered to a bridge that holds another. expectedCode is the code the bridge reports, empty when it accepts. The privateKeySeedHex are RFC 8032 seeds made up for these tests: no program that ships may believe their keys.",
+  "constants": {
+    "signedPrefix": "colmena-edge-release|v1\n",
+    "maxEnvelopeBytes": 65536
+  },
+  "keys": {
+    "release": {
+      "privateKeySeedHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
+      "id": "10ba682c8ad13513"
+    },
+    "recovery": {
+      "privateKeySeedHex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "publicKey": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA=",
+      "id": "1325b850c2871916"
+    },
+    "nextRelease": {
+      "privateKeySeedHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "publicKey": "F8t5+ytBIPKx7GXkGY1uCLKOgT/rAeSkAIObheGAgM4=",
+      "id": "6c8f8607dbe87077"
+    },
+    "nextRecovery": {
+      "privateKeySeedHex": "4444444444444444444444444444444444444444444444444444444444444444",
+      "publicKey": "11l5O7wTooGagnx2rbb7qKSa7gB/SfLQmS2ZuCWtLEg=",
+      "id": "b14705888f4a6839"
+    },
+    "stranger": {
+      "privateKeySeedHex": "5555555555555555555555555555555555555555555555555555555555555555",
+      "publicKey": "xoImN8fTEOxXYnvgC6JZ0lN0n0qvZERwz/vlOjX3MkI=",
+      "id": "b4c1ece898ece24e"
+    }
+  },
+  "trusts": {
+    "first": {
+      "schema": 1,
+      "kind": "trust",
+      "trustVersion": 1,
+      "releaseKeys": [
+        {
+          "id": "10ba682c8ad13513",
+          "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc="
+        }
+      ],
+      "recoveryKeys": [
+        {
+          "id": "1325b850c2871916",
+          "publicKey": "oJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA="
+        }
+      ]
+    },
+    "rotated": {
+      "schema": 1,
+      "kind": "trust",
+      "trustVersion": 2,
+      "releaseKeys": [
+        {
+          "id": "6c8f8607dbe87077",
+          "publicKey": "F8t5+ytBIPKx7GXkGY1uCLKOgT/rAeSkAIObheGAgM4="
+        }
+      ],
+      "recoveryKeys": [
+        {
+          "id": "b14705888f4a6839",
+          "publicKey": "11l5O7wTooGagnx2rbb7qKSa7gB/SfLQmS2ZuCWtLEg="
+        }
+      ]
+    }
+  },
+  "documents": [
+    {
+      "name": "valid-edged-stable",
+      "note": "The reference document: every other case changes one thing.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-edged-bench",
+      "note": "The channel does not matter here; the install table checks it.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJiZW5jaCIsCiAgInJlbGVhc2UiOiAyMDAwMDAwMDAsCiAgInZlcnNpb24iOiAiMC4yLjAiLAogICJjb21taXQiOiAiM2YxYzlhN2U1YjJkNDgwNjFjN2Y5ZTBhYjRkNjUyODMxN2NlOTBmYSIsCiAgInZhcmlhbnRzIjogWwogICAgImNtNC1ncGlvIiwKICAgICJtb2RidXMtdGNwIgogIF0sCiAgInJlcXVpcmVzIjogewogICAgInVwZGF0ZXJBcGkiOiAxLAogICAgInVuaXRSZXZpc2lvbiI6IDEKICB9LAogICJjb21wYXRGcm9tIjogMTAwMzAwMDI3LAogICJzZWN1cml0eUZsb29yIjogMCwKICAibm90ZXMiOiAiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"5R5vh+ArN8O+RwF0/TzOqOyeusoCfUOKY5daWGda0EV1IL16/FUg278BRmiSGtkha+F9mLsY/Lvz0/zKvlS8Dw==\"}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-edge-updater",
+      "note": "The updater runs as root, so the recovery key signs it.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2UtdXBkYXRlciIsCiAgImNoYW5uZWwiOiAic3RhYmxlIiwKICAicmVsZWFzZSI6IDIwMDAwMDAwMCwKICAidmVyc2lvbiI6ICIwLjIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"RgFEzEmK1p4X4DDv3CqlzegE3RaadxlZATacovtl3h9dtcFFy8fvTy/f84v7yf8ehwONhEJMz70HoQ/cH1e/CA==\"}",
+      "expectedKind": "edge-updater",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-trust",
+      "note": "A new list of keys, signed by the recovery key.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"pvOard4i9maXMktnvgSMfDOCQypWYu5QAPuqj7kIhIoWcv5Ev5ktcHee7c5iyR2DD3EwjqfZWOYoVitJwUVJDQ==\"}",
+      "expectedKind": "trust",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-trust-without-release-keys",
+      "note": "A stolen release key can go before the next one exists.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbXSwKICAicmVjb3ZlcnlLZXlzIjogWwogICAgewogICAgICAiaWQiOiAiMTMyNWI4NTBjMjg3MTkxNiIsCiAgICAgICJwdWJsaWNLZXkiOiAib0pxbDlIcG5XWUF2K1ZYNDNDMHFGS1hKblNPK2wvaGtFbi81T0RSVnBQQT0iCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"1325b850c2871916\",\"signature\":\"lVza8XsLZjhucEj8YI2sx43X4Z0YOhnlM5W0u56s8XMZCw3yav16yLsySl31B9ConitVgnKUyGQwr3fpt4+rDQ==\"}",
+      "expectedKind": "trust",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-compact-text",
+      "note": "The signature covers the exact bytes, whatever their spacing.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"eyJzY2hlbWEiOjEsImtpbmQiOiJlZGdlZCIsImNoYW5uZWwiOiJzdGFibGUiLCJyZWxlYXNlIjoyMDAwMDAwMDAsInZlcnNpb24iOiIwLjIuMCIsImNvbW1pdCI6IjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLCJ2YXJpYW50cyI6WyJjbTQtZ3BpbyIsIm1vZGJ1cy10Y3AiXSwicmVxdWlyZXMiOnsidXBkYXRlckFwaSI6MSwidW5pdFJldmlzaW9uIjoxfSwiY29tcGF0RnJvbSI6MTAwMzAwMDI3LCJzZWN1cml0eUZsb29yIjowLCJub3RlcyI6IkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwiZmlsZXMiOlt7ImFyY2giOiJhcm02NCIsInNpemUiOjI0MTE3MjQ4LCJzaGEyNTYiOiIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwidXJsIjoiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0In0seyJhcmNoIjoiYW1kNjQiLCJzaXplIjoyNTAwMTk4NCwic2hhMjU2IjoiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsInVybCI6Imh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCJ9XSwicGFja2FnZXMiOlt7Im5hbWUiOiJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwic2hhMjU2IjoiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiJ9XX0=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"mbPDiFOkGsKQl/EESuC4mYADQdT0QkK1R37IjXsdsgOqRumAQiUBNf9oQWXfr71ZXBhKfDL0CA7fU7mgnS1sBw==\"}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-unknown-members",
+      "note": "Members a reader does not know are ignored, in the manifest and in the envelope.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0sCiAgImxhdGVyIjogewogICAgImFueSI6IFsKICAgICAgMSwKICAgICAgbnVsbAogICAgXQogIH0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QaQMkF7IkVdlPOIf9gnw9rBZWCIPB7uFjTjvfoaXh1NXveq+Chw5VCl4Dt5/qy0kLmUJKJZk2n7Fy9eY2U9vBQ==\",\"later\":true}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-without-packages",
+      "note": "packages is optional.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"92h9gLvyK8+qwv38o8ECktzMkjPF/qZSZdDA5LT2A8XRt9+LTXxEORYvtFf1janMcKtzwTvJh9sitPWx0/ClDw==\"}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-after-rotation",
+      "note": "The bridge already holds the second list: its new key signs.",
+      "trust": "rotated",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"6c8f8607dbe87077\",\"signature\":\"IxoYZDWnAPo2q4gBWAzWxFHFhOlNxvhsIyAFFXDDr4fnDiQUaDmlmE1Y1LUcgLmSjcE5RZxrqxET/ZHnVdbnDQ==\"}",
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "valid-largest-envelope",
+      "note": "Spaces after the envelope up to 65536 bytes.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "padTo": 65536,
+      "expectedKind": "edged",
+      "expectedCode": ""
+    },
+    {
+      "name": "envelope-too-large",
+      "note": "One byte more.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "padTo": 65537,
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "envelope-not-json",
+      "note": "",
+      "trust": "first",
+      "envelope": "edged",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "envelope-without-signature",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "envelope-without-key-id",
+      "note": "No key is tried when none is named.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "flipped-manifest-byte",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2lhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "flipped-signature-byte",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoLxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "short-signature",
+      "note": "63 bytes.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "manifest-written-again",
+      "note": "The same JSON value in other bytes.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"eyJzY2hlbWEiOjEsImtpbmQiOiJlZGdlZCIsImNoYW5uZWwiOiJzdGFibGUiLCJyZWxlYXNlIjoyMDAwMDAwMDAsInZlcnNpb24iOiIwLjIuMCIsImNvbW1pdCI6IjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLCJ2YXJpYW50cyI6WyJjbTQtZ3BpbyIsIm1vZGJ1cy10Y3AiXSwicmVxdWlyZXMiOnsidXBkYXRlckFwaSI6MSwidW5pdFJldmlzaW9uIjoxfSwiY29tcGF0RnJvbSI6MTAwMzAwMDI3LCJzZWN1cml0eUZsb29yIjowLCJub3RlcyI6IkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwiZmlsZXMiOlt7ImFyY2giOiJhcm02NCIsInNpemUiOjI0MTE3MjQ4LCJzaGEyNTYiOiIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwidXJsIjoiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0In0seyJhcmNoIjoiYW1kNjQiLCJzaXplIjoyNTAwMTk4NCwic2hhMjU2IjoiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsInVybCI6Imh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCJ9XSwicGFja2FnZXMiOlt7Im5hbWUiOiJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwic2hhMjU2IjoiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiJ9XX0=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "signed-without-prefix",
+      "note": "Signed over the manifest alone.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"lm3xEBFH9fM1nzyeAuVqfnlRUtoTV8IOvlluHP7SHRk5sR0pKQt9Yj6D9cVR5B8x0KlX1VBFivfcPxJt6HSNCg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "signed-with-another-prefix",
+      "note": "A signature made for another message of the protocol.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"YgImcl2D8k8S0C/Obuq4/uvk9J2mcbqjU8IbsDOAiAldD3dfk1oHX7l7Sbc8c/eGtwxh5vnx+p6ruFDawmN+CQ==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "signed-with-prefix-without-newline",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"PmhsIU1rJMzC7jyrAFbb/E3Vg1pw37PrqEtmLyyrKzmPFzVeq8NEh1Wlap2g7Y39X3Nsuw/7bglFwzvfBEPHCg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "unknown-key",
+      "note": "Correct signature by a key that is not in the list.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"b4c1ece898ece24e\",\"signature\":\"55/mgMec0vZmYv0A8+2Qn0aeNQp2IwMUHE48jrhJ+VHveLFfuwlNgp4LIwVbqffeMvMJqMZNVu3vyig5ndnVAA==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "unknown-key-named-as-known",
+      "note": "The same, with the keyId of the release key.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"55/mgMec0vZmYv0A8+2Qn0aeNQp2IwMUHE48jrhJ+VHveLFfuwlNgp4LIwVbqffeMvMJqMZNVu3vyig5ndnVAA==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "release-key-named-as-recovery",
+      "note": "keyId is not signed, but naming another key only makes the signature fail.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"SbOLWHe5BPQT76f4fipBMfSEPTemCI4HKaTZY3MkakhNCdhFr1rGaKstpK0GgnyveZpt41WVWc0gV9LT7OT6AQ==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "key-removed-by-rotation",
+      "note": "The release key of the first list, once the bridge holds the second.",
+      "trust": "rotated",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "manifest-base64-line-break",
+      "note": "One spelling per value: many decoders skip line breaks.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUi\\nLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "signature-base64url",
+      "note": "The URL alphabet, without padding.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz_sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa_7ZHcnm7RKc8C8Bg\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "signature-base64-trailing-bits",
+      "note": "The four unused bits of the last character are not zero.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bh==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "nothing-read-before-the-signature",
+      "note": "A document nobody could parse, signed by an unknown key: the signature decides first.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ZWRnZWQgMC4yLjAK\",\"keyId\":\"b4c1ece898ece24e\",\"signature\":\"iFzVx/YTfguxMavyC4FavLQtBpsUF8+vLLvWCFDNo0hApJEjC1JCfb8a1PY1EG03Y5zfVXW5vim3+nIbidNwCw==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "edged-by-recovery-key",
+      "note": "Each kind has one role, in both directions.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"1325b850c2871916\",\"signature\":\"yMME9dNdXmXZF4WmXH3TkRUl8nLG1DrXr751nisulTTfcwTW0w/A2FyJ0NTzbQGH2HoeiKeTnprN5/1DeSdRDw==\"}",
+      "expectedCode": "KEY_NOT_ALLOWED"
+    },
+    {
+      "name": "trust-by-release-key",
+      "note": "The everyday key cannot change whom the bridge believes.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMGJhNjgyYzhhZDEzNTEzIiwKICAgICAgInB1YmxpY0tleSI6ICIwRXF5TW5RcnRLczZFMmk5UmhYazV0QWlTcmNhQVd1dmhTQ2pNc2wzaHpjPSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMGJhNjgyYzhhZDEzNTEzIiwKICAgICAgInB1YmxpY0tleSI6ICIwRXF5TW5RcnRLczZFMmk5UmhYazV0QWlTcmNhQVd1dmhTQ2pNc2wzaHpjPSIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"E+s52eqWlx+O5+WNMX4/vYZA1s2/5lNLDzyIBryZXKmjc6kxlTWerlEE68e/UissQu2ZxlTtALPxVNeSvDoKDw==\"}",
+      "expectedCode": "KEY_NOT_ALLOWED"
+    },
+    {
+      "name": "edge-updater-by-release-key",
+      "note": "Nor sign what runs as root.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2UtdXBkYXRlciIsCiAgImNoYW5uZWwiOiAic3RhYmxlIiwKICAicmVsZWFzZSI6IDIwMDAwMDAwMCwKICAidmVyc2lvbiI6ICIwLjIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"NVRNyX60uzzQEYP77g9L9Rb5TrmFudJyT+w5UwED69OLxICITw198m++kiYLXtSMgOQpCxx/4cxvwzou1PZvCw==\"}",
+      "expectedCode": "KEY_NOT_ALLOWED"
+    },
+    {
+      "name": "schema-2",
+      "note": "The signature is good; this reader is too old for the document.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAyLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QIU43nqfvJ2whNMYsgUcfmPsRXHZVdC9kCerUis3BNGjkbZUnxvikO/3gsbrQOd3hOtsc8JjIlM9uemqV/IaDg==\"}",
+      "expectedCode": "UPDATER_TOO_OLD"
+    },
+    {
+      "name": "kind-of-the-future",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImxwci1tb2RlbCIsCiAgImNoYW5uZWwiOiAic3RhYmxlIiwKICAicmVsZWFzZSI6IDIwMDAwMDAwMCwKICAidmVyc2lvbiI6ICIwLjIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"GlY0RPxJfReyFf3fMOhXrb6+/+dHuHFsy0wxAyYaw9CtNHiAVmrtB3ZPtKnUGXoG3ySJgl0zqlCkSSmnNSNEAw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "kind-of-the-future-by-recovery-key",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImxwci1tb2RlbCIsCiAgImNoYW5uZWwiOiAic3RhYmxlIiwKICAicmVsZWFzZSI6IDIwMDAwMDAwMCwKICAidmVyc2lvbiI6ICIwLjIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"LAJA+oAso5g1CcWfqQdbNWLzeZ2CCJKcT2NTpdoa94YlUEB+PEJjoA8HNz282lB5ilHfrnURKjsdQSdDtKqEAw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "schema-0",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAwLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"4BMUxyxhthek3d3afhS7VVwBwO5gdgahZAj4eht3Y8egWd1si8p0orwc1hWi/cu+5lEkB2dxdZ19FzD/CHE0Cw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "document-not-json",
+      "note": "Signed, but not a document.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ZWRnZWQgMC4yLjAK\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"6h3qgJvaHlI3gpylycuPJ2ZeG7Au8kgTqRCTtHFu7g6QjJ27r6XXYQCPCbxmchoTzZkeUV+Dc8a75mZIh9gxAQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "document-not-an-object",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"W3sic2NoZW1hIjoxLCJraW5kIjoiZWRnZWQiLCJjaGFubmVsIjoic3RhYmxlIiwicmVsZWFzZSI6MjAwMDAwMDAwLCJ2ZXJzaW9uIjoiMC4yLjAiLCJjb21taXQiOiIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwidmFyaWFudHMiOlsiY200LWdwaW8iLCJtb2RidXMtdGNwIl0sInJlcXVpcmVzIjp7InVwZGF0ZXJBcGkiOjEsInVuaXRSZXZpc2lvbiI6MX0sImNvbXBhdEZyb20iOjEwMDMwMDAyNywic2VjdXJpdHlGbG9vciI6MCwibm90ZXMiOiJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsImZpbGVzIjpbeyJhcmNoIjoiYXJtNjQiLCJzaXplIjoyNDExNzI0OCwic2hhMjU2IjoiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsInVybCI6Imh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCJ9LHsiYXJjaCI6ImFtZDY0Iiwic2l6ZSI6MjUwMDE5ODQsInNoYTI1NiI6IjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLCJ1cmwiOiJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQifV0sInBhY2thZ2VzIjpbeyJuYW1lIjoiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsInNoYTI1NiI6IjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYifV19XQ==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"8VDjB+r1MCUgCtVOhFt9SqpXe+rOKm+t7iqzbPROc7cUYe/PAdEROgE2YMUchYG8/p+VPIeMOJ0TqR0fGM1RBg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "document-with-trailing-data",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQp7fQ==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"5ZfO62oTasMsLAr1bg8Cn5Fv5/DC3wXNY0/nXq3G2VBoTa5XV1nCo68a926LqRR9gNRGSCprMqycXgaaYpdfCw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "repeated-member",
+      "note": "One reader would take the first value and another the last.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"eyJyZWxlYXNlIjoxMDA0MDAwMDAsInNjaGVtYSI6MSwia2luZCI6ImVkZ2VkIiwiY2hhbm5lbCI6InN0YWJsZSIsInJlbGVhc2UiOjIwMDAwMDAwMCwidmVyc2lvbiI6IjAuMi4wIiwiY29tbWl0IjoiM2YxYzlhN2U1YjJkNDgwNjFjN2Y5ZTBhYjRkNjUyODMxN2NlOTBmYSIsInZhcmlhbnRzIjpbImNtNC1ncGlvIiwibW9kYnVzLXRjcCJdLCJyZXF1aXJlcyI6eyJ1cGRhdGVyQXBpIjoxLCJ1bml0UmV2aXNpb24iOjF9LCJjb21wYXRGcm9tIjoxMDAzMDAwMjcsInNlY3VyaXR5Rmxvb3IiOjAsIm5vdGVzIjoiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLCJmaWxlcyI6W3siYXJjaCI6ImFybTY0Iiwic2l6ZSI6MjQxMTcyNDgsInNoYTI1NiI6IjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLCJ1cmwiOiJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQifSx7ImFyY2giOiJhbWQ2NCIsInNpemUiOjI1MDAxOTg0LCJzaGEyNTYiOiIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwidXJsIjoiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0In1dLCJwYWNrYWdlcyI6W3sibmFtZSI6ImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLCJzaGEyNTYiOiI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIn1dfQ==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"Y6Ph6SK83mvMZDlKvJ+wD9mjpIUzeHJp8qm8pQgPMaTynUvytmzjIFOHO/Ao4BsD2IVimOkCSWbN1Z4xxOX8Cw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "repeated-member-other-case",
+      "note": "Some decoders do not tell Release from release.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"eyJSZWxlYXNlIjoxMDA0MDAwMDAsInNjaGVtYSI6MSwia2luZCI6ImVkZ2VkIiwiY2hhbm5lbCI6InN0YWJsZSIsInJlbGVhc2UiOjIwMDAwMDAwMCwidmVyc2lvbiI6IjAuMi4wIiwiY29tbWl0IjoiM2YxYzlhN2U1YjJkNDgwNjFjN2Y5ZTBhYjRkNjUyODMxN2NlOTBmYSIsInZhcmlhbnRzIjpbImNtNC1ncGlvIiwibW9kYnVzLXRjcCJdLCJyZXF1aXJlcyI6eyJ1cGRhdGVyQXBpIjoxLCJ1bml0UmV2aXNpb24iOjF9LCJjb21wYXRGcm9tIjoxMDAzMDAwMjcsInNlY3VyaXR5Rmxvb3IiOjAsIm5vdGVzIjoiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLCJmaWxlcyI6W3siYXJjaCI6ImFybTY0Iiwic2l6ZSI6MjQxMTcyNDgsInNoYTI1NiI6IjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLCJ1cmwiOiJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQifSx7ImFyY2giOiJhbWQ2NCIsInNpemUiOjI1MDAxOTg0LCJzaGEyNTYiOiIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwidXJsIjoiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0In1dLCJwYWNrYWdlcyI6W3sibmFtZSI6ImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLCJzaGEyNTYiOiI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIn1dfQ==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"oSZuJ3RXGtManFl0qbjWnDF4ShypW2MnanH2y9c38MlAXp/3zQOXRL3/oTR9Hpciw5BQ5+Roz/Ob/zaKPOBvBQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "repeated-nested-member",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"eyJzY2hlbWEiOjEsImtpbmQiOiJlZGdlZCIsImNoYW5uZWwiOiJzdGFibGUiLCJyZWxlYXNlIjoyMDAwMDAwMDAsInZlcnNpb24iOiIwLjIuMCIsImNvbW1pdCI6IjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLCJ2YXJpYW50cyI6WyJjbTQtZ3BpbyIsIm1vZGJ1cy10Y3AiXSwicmVxdWlyZXMiOnsidXBkYXRlckFwaSI6MSwidW5pdFJldmlzaW9uIjoxfSwiY29tcGF0RnJvbSI6MTAwMzAwMDI3LCJzZWN1cml0eUZsb29yIjowLCJub3RlcyI6IkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwiZmlsZXMiOlt7ImFyY2giOiJhbWQ2NCIsImFyY2giOiJhcm02NCIsInNpemUiOjI0MTE3MjQ4LCJzaGEyNTYiOiIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwidXJsIjoiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0In0seyJhcmNoIjoiYW1kNjQiLCJzaXplIjoyNTAwMTk4NCwic2hhMjU2IjoiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsInVybCI6Imh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCJ9XSwicGFja2FnZXMiOlt7Im5hbWUiOiJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwic2hhMjU2IjoiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiJ9XX0=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"Z7iXOqdaryd6c8euXllLW/xz8RHZIPHbE9KYRPd/pDD0WNVSCdbPkR3hu+OBktPt6Uv3YEQZ6PPjEmVAlGidAg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-channel",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAicmVsZWFzZSI6IDIwMDAwMDAwMCwKICAidmVyc2lvbiI6ICIwLjIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"5Sw9/eHRFxZz8Pq7D2GeL3YFHO3OfV12SptugorFk5E88sbVox3Lv6AR91bs3dUa9vGhDYTjMzo6tGziH99XCA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-release",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"2cF+dCcoiunRc2dYHPxyaIHh4t5nrLf2EmlJ5ZwhCRbpSw05vuLc6ueH/DoQ6JN3Ri0gyrav0eJt/Y+o25WpAw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-version",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJjb21taXQiOiAiM2YxYzlhN2U1YjJkNDgwNjFjN2Y5ZTBhYjRkNjUyODMxN2NlOTBmYSIsCiAgInZhcmlhbnRzIjogWwogICAgImNtNC1ncGlvIiwKICAgICJtb2RidXMtdGNwIgogIF0sCiAgInJlcXVpcmVzIjogewogICAgInVwZGF0ZXJBcGkiOiAxLAogICAgInVuaXRSZXZpc2lvbiI6IDEKICB9LAogICJjb21wYXRGcm9tIjogMTAwMzAwMDI3LAogICJzZWN1cml0eUZsb29yIjogMCwKICAibm90ZXMiOiAiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"TIjWe1Ans+k8+GShRq6eRXThazheOhPK4K4DQK218ji3v899VJOY+kKj93k68wvegegfXr5Mz0MuI8KX9IL6Aw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-commit",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QQsPAJ1sRbaSFdou8VXWegEupaztNcI0KwfA0e3dia+mCy6Gh21hREMuiHGtCodYs7qmxi1CBwH8zRYVPY4lDw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-variants",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"7Trk8WJjIYytyBeHDrGwyFKn2evXn1XvvoX+UNZQgDscz/tryWmSguRgkPe6r4BF8xNOuosbfnnPckkJ6zW7CA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-requires",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJjb21wYXRGcm9tIjogMTAwMzAwMDI3LAogICJzZWN1cml0eUZsb29yIjogMCwKICAibm90ZXMiOiAiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"Zst0lR5Fr3JznICvYchy91/wlyrt0pYHXkiTzBl+yJnvyRUs1FFnkghPo1EpuAJIFJPUsYhKCMFC1IXMt3aUAw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-compatFrom",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"s6bDoFlhXfnq90Ilk4XRcwmUiMhOcwB2xRE3RJEHftMcs+VJ2/aPH1pcZNvXP9J8pqbR/oO2KIZrBwS2bjvECA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-securityFloor",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAibm90ZXMiOiAiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"Oc7p9YR4N0q5ZEG8lGtDb8JycWqRL+wh9ZOR5QkGNJV0BhFnar7irefLQMwC/wfuUyETeLGOtfsnslgGmddnBA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-notes",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"V7DGOgtC9en3FrnbOqDhLgzhuJzMyS6oXyb25UUwl0JJaicmCqTNy4dbfPK2Vgh2NpCx/A4Q/ub+pDCMzduwBA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "without-files",
+      "note": "Every member but packages is required.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"rozrEgBzX4L8Y6gI2/Fl7tJ+8zaX/mIPcOIp3IT80KjSL/4owMAP81hVN81PiMWFn54HL+xwl9Y0Fj4zQWBBAA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "channel-of-the-future",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJjYW5hcnkiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"tYfLizBQWV9O2Rw6eHOUsanQlTIrNy0m7QR6o/lhcuWIwQJS1qHdPr1aBiySef7qerZ5tuS4+IwHFStelLioDw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "release-is-not-the-version",
+      "note": "release must be the number of version.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAxLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"sqiBufLkiqyOxTc5AkRF0qXDlHmUXiEjlc7dJ8stPVoSSmAyCsagSd5WLrnl2H0iCK8EGQQ+UfKh12SehuoUBg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "version-after-a-tag",
+      "note": "Only an exact tag can be signed.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMTAwMzAwMDI2LAogICJ2ZXJzaW9uIjogIjAuMS4zK2dpdDI2LmcxYTJiM2M0IiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNiwKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"t7/5reqo4+ky+qmCgIRVaMEseClw94GAZ7W7R7b6iEx2N9X2l6YVqkBrm8/CfN4fwdOcLWgpebLSCE17lBW+Bg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "version-with-leading-zero",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMDIuMCIsCiAgImNvbW1pdCI6ICIzZjFjOWE3ZTViMmQ0ODA2MWM3ZjllMGFiNGQ2NTI4MzE3Y2U5MGZhIiwKICAidmFyaWFudHMiOiBbCiAgICAiY200LWdwaW8iLAogICAgIm1vZGJ1cy10Y3AiCiAgXSwKICAicmVxdWlyZXMiOiB7CiAgICAidXBkYXRlckFwaSI6IDEsCiAgICAidW5pdFJldmlzaW9uIjogMQogIH0sCiAgImNvbXBhdEZyb20iOiAxMDAzMDAwMjcsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"tN72tBmXcSHUK6rtEe2WSGMgoH6ga+gcBPkGqMOKv47oaLcXSxLub/4FTEW09w4HAdhoPLafizo77yiECYoWDA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "commit-too-short",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTciLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"p/FyMeloqFmlMGwjImAqAjtkQEpWB69RKen7lTFTY7lV/rFJ6HZASitfB+5eVvEgv4bHsKmnO2p9ZxYYW3YoCQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "variants-empty",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFtdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"WQVwRwOSXbCLR8qT0jm5S7Htisa6dfrRng2y5ZH5Juy3ULVuebLIUrnFT0vkbgCdFrxoFTVllmjwHjmPfvw9DA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "requires-zero",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMCwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"ajflh7JRMhmdPbwEhpKpLX/Oum+X9bznDG3PGZHQkZtEEJ7ZdD2/klWh8Q68aNm9kzsuNGLC0c38sPVD3ks9BQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "compat-from-zero",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDAsCiAgInNlY3VyaXR5Rmxvb3IiOiAwLAogICJub3RlcyI6ICJDb3JyaWdlIGxhIGxlY3R1cmEgZGUgUVIgZW4gbGEgc2FsaWRhLiIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"aSlxF60XBEWmm0MOwaXhtLCL96X/0PsT945OCjDDuvy/gd+SIZ/+LT8MlZFP6FWYuS0/OQd8+p0n0zeX2q4qCg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "compat-from-above-release",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDIwMDAwMDAwMSwKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"MKpdfkYtVc5VB8+/HgRgsqfUBQgkVYBytAnUptVrKKbEu2kgGLNaftnAmxzk40sv47TfIe39sjZDZqAeh72sBQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "security-floor-above-release",
+      "note": "After the commit not even this release could be ordered.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDIwMDAwMDAwMSwKICAibm90ZXMiOiAiQ29ycmlnZSBsYSBsZWN0dXJhIGRlIFFSIGVuIGxhIHNhbGlkYS4iLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"f/GMIfh6v83VqgBncZr4vxv1Lp9+8XkbVozqWGoJtAjrnAZflcODrshfxXAHdNirDqOOrmY/ugnZYFk+wmJ8Cg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "notes-too-long",
+      "note": "501 characters.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogInh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eCIsCiAgImZpbGVzIjogWwogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"Fa+POn8R3K4Z8nkz7BKzlgAdlpwkN2GA7JRt2JbTgFUaVtgCg2PcswSF6aXae4quLHiwPJbI8MFT3uL2w/wtDw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "notes-with-escape-sequence",
+      "note": "It could hide the rest of the text on the terminal of whoever signs.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIk5hZGFcdTAwMWJbMkoiLAogICJmaWxlcyI6IFsKICAgIHsKICAgICAgImFyY2giOiAiYXJtNjQiLAogICAgICAic2l6ZSI6IDI0MTE3MjQ4LAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"KquhopVyGXRa1o9k+3NnAFqbWWpJMt6XajeDL5aSqEOU0j5QZyZmrOSRm4evxS9iWWxY5F7hQ8f1xK29JV6HAw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "notes-with-reversed-text",
+      "note": "U+202E.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIk5hZGHigK5hZGFuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"hFuyGrx4PiTbHMjDpiy3kbDnSx57QQ6UCtmEBzmY0N3L1qVtZAKc6zgMxfNR91/vBm/pmq2ZvmECtneF37a0Bw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-arch-repeated",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhcm02NCIsCiAgICAgICJzaXplIjogMjQxMTcyNDgsCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"LpABDc85ooN80JXxLtmSv/w1h8EYNqv5PjDOhhwv7QeN+o14JcRipoBSu2mMQ6UzT4nVMSyIN1mBBF2gv+LYCw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-size-zero",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAwLAogICAgICAic2hhMjU2IjogIjI3YmJkMzZhN2ZiYmIxMGVjMWVkYTA1MTk4Y2E1NDAxMDQxYTMzMGE2NDI3ODRkMzc4YmZiYzljNTkxNmZlMGYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"sKZVcYNrivW5NZijWYAjRJS186Tr5fHaykhIfL2tb+5oFOqZ6xHAKWcKuYCqZ0wt3ogdEmmzcb9tTNLDFaHgAA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-too-large",
+      "note": "More than 134217728 bytes.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAxMzQyMTc3MjksCiAgICAgICJzaGEyNTYiOiAiMjdiYmQzNmE3ZmJiYjEwZWMxZWRhMDUxOThjYTU0MDEwNDFhMzMwYTY0Mjc4NGQzNzhiZmJjOWM1OTE2ZmUwZiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFybTY0IgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"5kest+Y7PUdRwXXgcpL05pMvJQz1DYjQJml9Wk3x6K61EMx0jDWatbUr7f7i/rPRYzkYnGxlW69B0Po9pDNYDw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-sha256-uppercase",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN0JCRDM2QTdGQkJCMTBFQzFFREEwNTE5OENBNTQwMTA0MUEzMzBBNjQyNzg0RDM3OEJGQkM5QzU5MTZGRTBGIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"WSZ3P/zoz/tVKIOpzXLtpwmh/GugpUxxuSZ5BLlNbHS6oLEOW6Dw+duqzxbhy0rPWlqtAMgMYQOi22IAhQ2eAA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-url-http",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"M89eYxWKTz8IOLq/IESSXJlx2aV2FPjASTySDBB/NOEq7w42ka+Wpm3SG1r868ZUDvq4kuEFALW2dzEYY8P/Cw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-url-with-user",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb21AYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hcm02NCIKICAgIH0sCiAgICB7CiAgICAgICJhcmNoIjogImFtZDY0IiwKICAgICAgInNpemUiOiAyNTAwMTk4NCwKICAgICAgInNoYTI1NiI6ICIyYmI4YWNmM2M3NDU3ZjBhMzVkM2UzZWVlYmE4YWQwOGY5ZDdlNjQyYmRmMWQxZDYzYzczOTU5YjUwZjFlYzc2IiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYW1kNjQiCiAgICB9CiAgXSwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJuYW1lIjogImNvbG1lbmEtZWRnZV8wLjIuMF9hcm02NC5kZWIiLAogICAgICAic2hhMjU2IjogIjcxMGVkZjVlYzhlOGJiNDYyYjcyOGJlNTY3MmYzMTJkNTgyNDU2YjQ3NDY5MGZjMTVmYjkzM2I3ODI5NjE0ZGYiCiAgICB9CiAgXQp9Cg==\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"TkTLtk0rXwuSSdJjPX2lwP0S1Jg8v+uEtREYY7RPjzZ6ZojUlqn+HjxsvI4i+my5Ie0MI1OQNW8mKgWD9VhcAQ==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-url-with-query",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQ/dj0xIgogICAgfSwKICAgIHsKICAgICAgImFyY2giOiAiYW1kNjQiLAogICAgICAic2l6ZSI6IDI1MDAxOTg0LAogICAgICAic2hhMjU2IjogIjJiYjhhY2YzYzc0NTdmMGEzNWQzZTNlZWViYThhZDA4ZjlkN2U2NDJiZGYxZDFkNjNjNzM5NTliNTBmMWVjNzYiLAogICAgICAidXJsIjogImh0dHBzOi8vYXB0LmNvbG1lbmEtYXBwLmNvbS9yZWxlYXNlcy8wLjIuMC9lZGdlZC1saW51eC1hbWQ2NCIKICAgIH0KICBdLAogICJwYWNrYWdlcyI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAiY29sbWVuYS1lZGdlXzAuMi4wX2FybTY0LmRlYiIsCiAgICAgICJzaGEyNTYiOiAiNzEwZWRmNWVjOGU4YmI0NjJiNzI4YmU1NjcyZjMxMmQ1ODI0NTZiNDc0NjkwZmMxNWZiOTMzYjc4Mjk2MTRkZiIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"G57NpZj5xVr+U/c6TCjDW+ipXnDxK7WmV9C95ys2+oL4Phs8d9IvPM2Zhg3E9NczmZ9VZwyfDxpwQUZyx8b8CA==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "file-url-with-dot-segments",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvLi4vZWRnZWQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"b+Ye8rBVHVjH2+R8CR/8zJ5dyJ9Kq/CtNG5b97KySlS9LmpPnsv+EvwJvZWJvOJOxIRB1kgaeOTcNYkpxNWEBw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "package-name-with-path",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICIuLi9jb2xtZW5hLWVkZ2UuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"pWXnGxu8UJEfhWvMRtsnjbiScQ/f0jRnfPVD56VDHSNZFRI6KUY6Ko+VwYFeMTtY73OEw+blSwg+yPzRSYJ1Dw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "trust-without-recovery-keys",
+      "note": "Nobody could sign the next list.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbXQp9Cg==\",\"keyId\":\"1325b850c2871916\",\"signature\":\"ITQCK4NQzvhI7fRtGr1sLBvTn7Ap4+3sYSzXraOhzCPfbRzrfSbf8nRob1lf0DlvUgtOh/BFoI7p+hLLP0VvDw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "trust-key-with-another-id",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJiNGMxZWNlODk4ZWNlMjRlIiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"bKoq8GSzy01ZzMPRODNQY5tDIPfO7UtKY5Sz18HR5+/PTTko/6+9syvSBu6h57NUrSPQ7NP/nlqI6T7+5CUECg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "trust-key-with-both-roles",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"LQ1mrof2+mKJO/8yqkHA622ZfdauLRMbwRlChHbqrVN1ZZ+HkK0687NyOR/PRxZ6nRys27yLE106UUlpZER+Bw==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "trust-key-of-31-bytes",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIwMDAwMDAwMDAwMDAwMDAwIiwKICAgICAgInB1YmxpY0tleSI6ICJCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQnc9PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"0wrQrwYDwLoJJ2oZh7xHup3er/jYFImQyzoFEVGpi55XNHGsbJfkw5QNiRk2BBt0C4rTYwmucB7vmsbxeHuLAg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    },
+    {
+      "name": "trust-version-zero",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMCwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"P9/r0OlzXh4pYpe2WtybDkHT2O8+bqigJ6SNBL37vndvZmoa8NJdSDkeZahVymd3gZTeWRqfIiFvEBpuQniODg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    }
+  ],
+  "install": {
+    "given": {
+      "manifest": {
+        "schema": 1,
+        "kind": "edged",
+        "channel": "stable",
+        "release": 200000000,
+        "version": "0.2.0",
+        "commit": "3f1c9a7e5b2d48061c7f9e0ab4d6528317ce90fa",
+        "variants": [
+          "cm4-gpio",
+          "modbus-tcp"
+        ],
+        "requires": {
+          "updaterApi": 1,
+          "unitRevision": 1
+        },
+        "compatFrom": 100300027,
+        "securityFloor": 0,
+        "notes": "Corrige la lectura de QR en la salida.",
+        "files": [
+          {
+            "arch": "arm64",
+            "size": 24117248,
+            "sha256": "27bbd36a7fbbb10ec1eda05198ca5401041a330a642784d378bfbc9c5916fe0f",
+            "url": "https://apt.colmena-app.com/releases/0.2.0/edged-linux-arm64"
+          },
+          {
+            "arch": "amd64",
+            "size": 25001984,
+            "sha256": "2bb8acf3c7457f0a35d3e3eeeba8ad08f9d7e642bdf1d1d63c73959b50f1ec76",
+            "url": "https://apt.colmena-app.com/releases/0.2.0/edged-linux-amd64"
+          }
+        ],
+        "packages": [
+          {
+            "name": "colmena-edge_0.2.0_arm64.deb",
+            "sha256": "710edf5ec8e8bb462b728be5672f312d582456b474690fc15fb933b7829614df"
+          }
+        ]
+      },
+      "host": {
+        "arch": "arm64",
+        "variant": "modbus-tcp",
+        "updaterApi": 1,
+        "unitRevision": 1,
+        "bench": false
+      },
+      "installed": {
+        "committed": 0,
+        "previous": 0,
+        "packaged": 100300027,
+        "highest": 0,
+        "floor": 0
+      }
+    },
+    "cases": [
+      {
+        "name": "first-remote-release",
+        "note": "The packaged program runs and is as old as compatFrom allows.",
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "newer-than-everything",
+        "note": "",
+        "installedOverrides": {
+          "committed": 100500000,
+          "previous": 100400000,
+          "highest": 100500000
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "again-after-a-return",
+        "note": "The bridge returned to 0.1.5 from this same release: equal to highest is allowed.",
+        "installedOverrides": {
+          "committed": 100500000,
+          "previous": 200000000,
+          "highest": 200000000
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "amd64",
+        "note": "",
+        "hostOverrides": {
+          "arch": "amd64"
+        },
+        "expectedArch": "amd64",
+        "expectedCode": ""
+      },
+      {
+        "name": "variant-not-known-yet",
+        "note": "It is not checked: it only spares a useless download.",
+        "hostOverrides": {
+          "variant": ""
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "bench-release-on-a-bench-bridge",
+        "note": "",
+        "manifestOverrides": {
+          "channel": "bench"
+        },
+        "hostOverrides": {
+          "bench": true
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "stable-release-on-a-bench-bridge",
+        "note": "",
+        "hostOverrides": {
+          "bench": true
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "base-newer-than-required",
+        "note": "",
+        "hostOverrides": {
+          "updaterApi": 2,
+          "unitRevision": 3
+        },
+        "expectedArch": "arm64",
+        "expectedCode": ""
+      },
+      {
+        "name": "bench-release-on-a-site",
+        "note": "",
+        "manifestOverrides": {
+          "channel": "bench"
+        },
+        "expectedCode": "BENCH_ONLY"
+      },
+      {
+        "name": "updater-too-old",
+        "note": "",
+        "manifestOverrides": {
+          "requires": {
+            "updaterApi": 2,
+            "unitRevision": 1
+          }
+        },
+        "expectedCode": "UPDATER_TOO_OLD"
+      },
+      {
+        "name": "units-too-old",
+        "note": "",
+        "manifestOverrides": {
+          "requires": {
+            "updaterApi": 1,
+            "unitRevision": 2
+          }
+        },
+        "expectedCode": "UNITS_TOO_OLD"
+      },
+      {
+        "name": "other-hardware",
+        "note": "",
+        "hostOverrides": {
+          "variant": "revpi-connect4"
+        },
+        "expectedCode": "WRONG_VARIANT"
+      },
+      {
+        "name": "no-file-for-this-processor",
+        "note": "",
+        "hostOverrides": {
+          "arch": "armhf"
+        },
+        "expectedCode": "WRONG_ARCH"
+      },
+      {
+        "name": "below-the-highest",
+        "note": "Newer than what runs, but the bridge once committed a newer one.",
+        "installedOverrides": {
+          "committed": 100500000,
+          "highest": 200100000
+        },
+        "expectedCode": "NOT_NEWER"
+      },
+      {
+        "name": "already-committed",
+        "note": "",
+        "installedOverrides": {
+          "committed": 200000000,
+          "previous": 100500000,
+          "highest": 200000000
+        },
+        "expectedCode": "NOT_NEWER"
+      },
+      {
+        "name": "already-packaged",
+        "note": "",
+        "installedOverrides": {
+          "packaged": 200000000
+        },
+        "expectedCode": "NOT_NEWER"
+      },
+      {
+        "name": "packaged-is-newer",
+        "note": "",
+        "installedOverrides": {
+          "packaged": 200100000
+        },
+        "expectedCode": "NOT_NEWER"
+      },
+      {
+        "name": "packaged-too-old",
+        "note": "One commit older than compatFrom. It is the last fallback, on data this release touched.",
+        "installedOverrides": {
+          "packaged": 100300026
+        },
+        "expectedCode": "PACKAGED_TOO_OLD"
+      },
+      {
+        "name": "packaged-too-old-behind-a-good-one",
+        "note": "The committed release is new enough; the packaged one is still a fallback.",
+        "installedOverrides": {
+          "committed": 100500000,
+          "packaged": 100200000,
+          "highest": 100500000
+        },
+        "expectedCode": "PACKAGED_TOO_OLD"
+      },
+      {
+        "name": "committed-too-old",
+        "note": "The same with the release in use.",
+        "manifestOverrides": {
+          "compatFrom": 100600000
+        },
+        "installedOverrides": {
+          "committed": 100500000,
+          "packaged": 100600000,
+          "highest": 100500000
+        },
+        "expectedCode": "PACKAGED_TOO_OLD"
+      },
+      {
+        "name": "first-fault-wins",
+        "note": "Everything is wrong: the order of the table decides the code.",
+        "manifestOverrides": {
+          "channel": "bench",
+          "requires": {
+            "updaterApi": 2,
+            "unitRevision": 2
+          }
+        },
+        "hostOverrides": {
+          "arch": "armhf",
+          "variant": "revpi-connect4"
+        },
+        "installedOverrides": {
+          "packaged": 200100000
+        },
+        "expectedCode": "BENCH_ONLY"
+      },
+      {
+        "name": "not-an-edged",
+        "note": "An updater never replaces the program.",
+        "manifestOverrides": {
+          "kind": "edge-updater"
+        },
+        "expectedCode": "UNKNOWN_KIND"
+      }
+    ]
+  },
+  "revert": [
+    {
+      "name": "to-the-previous",
+      "note": "",
+      "installed": {
+        "committed": 200000000,
+        "previous": 100500000,
+        "packaged": 100300027,
+        "highest": 200000000,
+        "floor": 0
+      },
+      "expectedCode": ""
+    },
+    {
+      "name": "previous-is-the-floor",
+      "note": "",
+      "installed": {
+        "committed": 200000000,
+        "previous": 100500000,
+        "packaged": 100300027,
+        "highest": 200000000,
+        "floor": 100500000
+      },
+      "expectedCode": ""
+    },
+    {
+      "name": "no-previous",
+      "note": "Nothing was ever installed remotely.",
+      "installed": {
+        "committed": 0,
+        "previous": 0,
+        "packaged": 100300027,
+        "highest": 0,
+        "floor": 0
+      },
+      "expectedCode": "NO_PREVIOUS"
+    },
+    {
+      "name": "previous-below-the-floor",
+      "note": "The release in use fixed a security problem.",
+      "installed": {
+        "committed": 200000000,
+        "previous": 100500000,
+        "packaged": 100300027,
+        "highest": 200000000,
+        "floor": 200000000
+      },
+      "expectedCode": "BELOW_FLOOR"
+    }
+  ],
+  "trust": [
+    {
+      "name": "rotation",
+      "note": "Both keys change at once.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJiMTQ3MDU4ODhmNGE2ODM5IiwKICAgICAgInB1YmxpY0tleSI6ICIxMWw1Tzd3VG9vR2FnbngycmJiN3FLU2E3Z0IvU2ZMUW1TMlp1Q1d0TEVnPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"rzDDUd4r2LZUv1jcgGELls8+Q0s+KE2pteubAbF/+qQE6zE3M2TQZ2PyHv6/wxhrJd93VJd2LODX6SzgeEzZBg==\"}",
+      "expectedTrustVersion": 2,
+      "expectedCode": ""
+    },
+    {
+      "name": "rotation-skipping-a-version",
+      "note": "A bridge that was off receives only the newest list.",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogNSwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJiMTQ3MDU4ODhmNGE2ODM5IiwKICAgICAgInB1YmxpY0tleSI6ICIxMWw1Tzd3VG9vR2FnbngycmJiN3FLU2E3Z0IvU2ZMUW1TMlp1Q1d0TEVnPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"yvzcXqqmnO5Q6FtQhzoEZhZ7Evlbht4LgNPG1NdA52KkYzjJOXpCTytVO1VuKp9GDsDqYL1iAnvtGLg9vyh8Bg==\"}",
+      "expectedTrustVersion": 5,
+      "expectedCode": ""
+    },
+    {
+      "name": "same-version",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMSwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJiMTQ3MDU4ODhmNGE2ODM5IiwKICAgICAgInB1YmxpY0tleSI6ICIxMWw1Tzd3VG9vR2FnbngycmJiN3FLU2E3Z0IvU2ZMUW1TMlp1Q1d0TEVnPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"sQltvbxmi6FtQsW/552GoeG19IdtoDWHBw55SvVa1ojMkxUb3vKw3o/hHl83WRNlrxWcV2pQaNKDusfbIQ6/CA==\"}",
+      "expectedCode": "NOT_NEWER"
+    },
+    {
+      "name": "older-version",
+      "note": "An old list would bring a stolen key back.",
+      "trust": "rotated",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMSwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMGJhNjgyYzhhZDEzNTEzIiwKICAgICAgInB1YmxpY0tleSI6ICIwRXF5TW5RcnRLczZFMmk5UmhYazV0QWlTcmNhQVd1dmhTQ2pNc2wzaHpjPSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"b14705888f4a6839\",\"signature\":\"pawhNpsL1r5cO5b3T7LLSW/xwlCpIKlW4xl1ofn3KpiJtwQ63OAX/1U1AAuY9Wlw4leliKwcnzQeX9sExaKWCw==\"}",
+      "expectedCode": "NOT_NEWER"
+    },
+    {
+      "name": "by-the-previous-recovery-key",
+      "note": "The bridge no longer believes it.",
+      "trust": "rotated",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMywKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMGJhNjgyYzhhZDEzNTEzIiwKICAgICAgInB1YmxpY0tleSI6ICIwRXF5TW5RcnRLczZFMmk5UmhYazV0QWlTcmNhQVd1dmhTQ2pNc2wzaHpjPSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICIxMzI1Yjg1MGMyODcxOTE2IiwKICAgICAgInB1YmxpY0tleSI6ICJvSnFsOUhwbldZQXYrVlg0M0MwcUZLWEpuU08rbC9oa0VuLzVPRFJWcFBBPSIKICAgIH0KICBdCn0K\",\"keyId\":\"1325b850c2871916\",\"signature\":\"HJltrGEJKPjpkqOHicK6hjxXbfOeeJJ/u2NZkwGxqpfzfA4iNs/bDgwrva30Xm4pn13CF73iapOFtBBt8mOXCA==\"}",
+      "expectedCode": "BAD_SIGNATURE"
+    },
+    {
+      "name": "by-the-release-key",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogInRydXN0IiwKICAidHJ1c3RWZXJzaW9uIjogMiwKICAicmVsZWFzZUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICI2YzhmODYwN2RiZTg3MDc3IiwKICAgICAgInB1YmxpY0tleSI6ICJGOHQ1K3l0QklQS3g3R1hrR1kxdUNMS09nVC9yQWVTa0FJT2JoZUdBZ000PSIKICAgIH0KICBdLAogICJyZWNvdmVyeUtleXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJiMTQ3MDU4ODhmNGE2ODM5IiwKICAgICAgInB1YmxpY0tleSI6ICIxMWw1Tzd3VG9vR2FnbngycmJiN3FLU2E3Z0IvU2ZMUW1TMlp1Q1d0TEVnPSIKICAgIH0KICBdCn0K\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"KkwPkFg7F52xUEzOqp6U/vRwXxQagrPYGTgDkmDYgjka6FscMVeK2LkreZ1tMyxYMLPu063sx76vMJH4leMwBg==\"}",
+      "expectedCode": "KEY_NOT_ALLOWED"
+    },
+    {
+      "name": "a-release-instead-of-a-list",
+      "note": "",
+      "trust": "first",
+      "envelope": "{\"manifest\":\"ewogICJzY2hlbWEiOiAxLAogICJraW5kIjogImVkZ2VkIiwKICAiY2hhbm5lbCI6ICJzdGFibGUiLAogICJyZWxlYXNlIjogMjAwMDAwMDAwLAogICJ2ZXJzaW9uIjogIjAuMi4wIiwKICAiY29tbWl0IjogIjNmMWM5YTdlNWIyZDQ4MDYxYzdmOWUwYWI0ZDY1MjgzMTdjZTkwZmEiLAogICJ2YXJpYW50cyI6IFsKICAgICJjbTQtZ3BpbyIsCiAgICAibW9kYnVzLXRjcCIKICBdLAogICJyZXF1aXJlcyI6IHsKICAgICJ1cGRhdGVyQXBpIjogMSwKICAgICJ1bml0UmV2aXNpb24iOiAxCiAgfSwKICAiY29tcGF0RnJvbSI6IDEwMDMwMDAyNywKICAic2VjdXJpdHlGbG9vciI6IDAsCiAgIm5vdGVzIjogIkNvcnJpZ2UgbGEgbGVjdHVyYSBkZSBRUiBlbiBsYSBzYWxpZGEuIiwKICAiZmlsZXMiOiBbCiAgICB7CiAgICAgICJhcmNoIjogImFybTY0IiwKICAgICAgInNpemUiOiAyNDExNzI0OCwKICAgICAgInNoYTI1NiI6ICIyN2JiZDM2YTdmYmJiMTBlYzFlZGEwNTE5OGNhNTQwMTA0MWEzMzBhNjQyNzg0ZDM3OGJmYmM5YzU5MTZmZTBmIiwKICAgICAgInVybCI6ICJodHRwczovL2FwdC5jb2xtZW5hLWFwcC5jb20vcmVsZWFzZXMvMC4yLjAvZWRnZWQtbGludXgtYXJtNjQiCiAgICB9LAogICAgewogICAgICAiYXJjaCI6ICJhbWQ2NCIsCiAgICAgICJzaXplIjogMjUwMDE5ODQsCiAgICAgICJzaGEyNTYiOiAiMmJiOGFjZjNjNzQ1N2YwYTM1ZDNlM2VlZWJhOGFkMDhmOWQ3ZTY0MmJkZjFkMWQ2M2M3Mzk1OWI1MGYxZWM3NiIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9hcHQuY29sbWVuYS1hcHAuY29tL3JlbGVhc2VzLzAuMi4wL2VkZ2VkLWxpbnV4LWFtZDY0IgogICAgfQogIF0sCiAgInBhY2thZ2VzIjogWwogICAgewogICAgICAibmFtZSI6ICJjb2xtZW5hLWVkZ2VfMC4yLjBfYXJtNjQuZGViIiwKICAgICAgInNoYTI1NiI6ICI3MTBlZGY1ZWM4ZThiYjQ2MmI3MjhiZTU2NzJmMzEyZDU4MjQ1NmI0NzQ2OTBmYzE1ZmI5MzNiNzgyOTYxNGRmIgogICAgfQogIF0KfQo=\",\"keyId\":\"10ba682c8ad13513\",\"signature\":\"QCOGfvKhGz/sFoPxG1R99J6HrWSimAKxbOh08xK4xQZ1vrMDyzUVaJEUVuDzVvt4zkXkYa/7ZHcnm7RKc8C8Bg==\"}",
+      "expectedCode": "UNKNOWN_KIND"
+    }
+  ]
+}
