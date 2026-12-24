@@ -1,0 +1,25 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "0197e08b-81d4-7c02-8a3e-5b1f6c2d9e47:1",
+  "eventType": "PLATE_READ",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-23T17:03:26.050Z",
+  "payload": {
+    "passageId": "0197e08b-81d4-7c02-8a3e-5b1f6c2d9e47",
+    "revision": 1,
+    "laneId": "salida-1",
+    "direction": "EXIT",
+    "outcome": "READ_AMBIGUOUS",
+    "candidates": [
+      { "text": "ZZT660", "p": 0.71 },
+      { "text": "ZZT680", "p": 0.22 }
+    ],
+    "gateReady": false,
+    "ageMs": 3645370,
+    "validForMs": 0,
+    "live": false,
+    "laneGuard": true,
+    "flags": { "stopped": true, "queuedBefore": true, "degraded": ["atraso"] },
+    "release": "lpr-1.0.0"
+  }
+}

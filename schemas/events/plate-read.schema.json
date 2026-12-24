@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/plate-read.schema.json",
+  "title": "PLATE_READ event",
+  "description": "What a site plate reader read when a car stopped at a lane, forwarded by the bridge as text (wire-protocol.md §2.5 and §9). The cloud decides; it may answer with an OPEN_AP that carries notIfOpenedSince. Sent only while the snapshot's plateReads is enabled, never through the event buffer, and never with an image. It carries a license plate: neither side logs the payload. The payload accepts unknown members and receivers MUST ignore them. String limits count UTF-16 code units; JSON Schema counts code points, so a string outside the Basic Multilingual Plane may pass here and still be refused. Additive after 0.1.1-alpha.",
+  "type": "object",
+  "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "eventId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[0-9]$",
+      "description": "Exactly `<passageId>:<revision>` of the payload, as the reader made it. The cloud treats any other value as a malformed read. Idempotency key, as in every event."
+    },
+    "eventType": {
+      "type": "string",
+      "const": "PLATE_READ"
+    },
+    "edgeBridgeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the reader decided, on the bridge's system clock: the instant of sending minus ageMs. With an unknown age, the reader's own date, only when it is between 15 min and 24 h old. The cloud derives notIfOpenedSince from it."
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "passageId",
+        "revision",
+        "laneId",
+        "direction",
+        "outcome",
+        "candidates",
+        "gateReady",
+        "validForMs",
+        "live",
+        "laneGuard",
+        "flags"
+      ],
+      "properties": {
+        "passageId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "One car passing one lane."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "description": "0 for the first result of the passage. A later one corrects it and never opens."
+        },
+        "laneId": {
+          "$ref": "#/$defs/text",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "One of the snapshot's plateReads.laneIds."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["ENTRY", "EXIT"]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["READ", "READ_AMBIGUOUS", "OCCLUDED", "UNREADABLE"],
+          "description": "Receivers MUST take a value they do not know as UNREADABLE."
+        },
+        "plateText": {
+          "$ref": "#/$defs/text",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "\\S",
+          "description": "Only with outcome READ. Never truncated: a cut plate is another plate."
+        },
+        "candidates": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["text", "p"],
+            "properties": {
+              "text": {
+                "$ref": "#/$defs/text",
+                "minLength": 1,
+                "maxLength": 16
+              },
+              "p": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "description": "What a doubtful read could say, best first. Empty when there are none."
+        },
+        "pCorrect": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The reader's calibrated probability that plateText is right. Omitted when unknown."
+        },
+        "gateReady": {
+          "type": "boolean",
+          "description": "The read is good enough to open by itself. The bridge sets it to false whenever it repaired a member a gate depends on, the read is no longer valid, or it does not trust its own clock (§9.2)."
+        },
+        "ageMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Time from the decision to this attempt, measured with monotonic clocks. Omitted when it cannot be measured."
+        },
+        "validForMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "What is left of the read's validity at this attempt. 0: it only counts as history."
+        },
+        "live": {
+          "type": "boolean",
+          "description": "True at most once per eventId: on the first attempt to send a read just received. A retry and a backlog are false."
+        },
+        "laneGuard": {
+          "type": "boolean",
+          "description": "This bridge honours OPEN_AP.payload.notIfOpenedSince and can prove that its relays are at rest (§9.4). Without it the cloud MUST NOT open by itself."
+        },
+        "flags": {
+          "type": "object",
+          "required": ["stopped", "queuedBefore", "degraded"],
+          "properties": {
+            "stopped": {
+              "type": "boolean",
+              "description": "The car was at a standstill in the stop zone."
+            },
+            "queuedBefore": {
+              "type": "boolean",
+              "description": "Another car was ahead of it."
+            },
+            "degraded": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/text",
+                "maxLength": 32
+              },
+              "description": "Why the reader doubted, as short codes of its own. Receivers MUST tolerate codes they do not know."
+            }
+          }
+        },
+        "release": {
+          "$ref": "#/$defs/text",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Version of the reader. Omitted when unknown."
+        }
+      },
+      "allOf": [
+        {
+          "description": "A plate travels with outcome READ, and only with it.",
+          "if": { "properties": { "outcome": { "const": "READ" } }, "required": ["outcome"] },
+          "then": { "required": ["plateText"] },
+          "else": { "properties": { "plateText": false } }
+        },
+        {
+          "description": "A read that may open is complete, undoubted and still valid.",
+          "if": { "properties": { "gateReady": { "const": true } }, "required": ["gateReady"] },
+          "then": {
+            "required": ["pCorrect"],
+            "properties": {
+              "outcome": { "const": "READ" },
+              "validForMs": { "minimum": 1 },
+              "flags": { "properties": { "degraded": { "maxItems": 0 } } }
+            }
+          }
+        },
+        {
+          "description": "A live read has a measured age and is still valid.",
+          "if": { "properties": { "live": { "const": true } }, "required": ["live"] },
+          "then": {
+            "required": ["ageMs"],
+            "properties": { "validForMs": { "minimum": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+      "description": "No control characters: one makes the cloud refuse the whole read."
+    }
+  }
+}

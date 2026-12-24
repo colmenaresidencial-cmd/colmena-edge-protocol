@@ -1,0 +1,416 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Lane guard of a guarded OPEN_AP (wire-protocol.md §9.4). Each case starts a bridge at atMs 0, plays the timeline on one relay and then delivers one OPEN_AP. CLOCKS: atMs is monotonic. The wall clock starts equal to it (add any fixed date to both) and only CLOCK_STEP moves it, by byMs; the bridge samples both clocks once a second all along. order.notIfOpenedSinceMs is a wall time; order.raw replaces it with a literal JSON value of the member; with neither, the member is absent. DRIVER: `timed` is a relay module that times the pulse by itself (modbus-tcp), `held` a relay the bridge drives and holds (cm4-gpio); a case without `driver` holds on both. EVENTS: REST_PROVEN, the relay is driven to rest with success (timed: the module connects and the relay is switched off; held: a resting write). PULSE, an unguarded actuation of durationMs that starts at atMs, whoever asked for it. result OK: it works. result ERROR on timed: the call returns an error at once, and the module may have applied it all the same; the connection stays up. result ERROR on held: the relay closed but the resting write at the end of the pulse fails. A pulse not over at order.atMs is still running and holds the relay's lock. DISCONNECTED (timed), the module stops answering until the next REST_PROVEN. REST_FAILED (held), a resting write fails. After a REST_FAILED or an ERROR on held the relay accepts writes again. Every access point named by accessPoint (A when absent) is wired to the same relay, NO, with no other fault, and the order is not expired nor repeated. EXPECTED: fired, whether the order pulses the relay, which is also the relayFired of its ACCESS_RESULT; relayError, its code, where null means that the member is absent (or null). A refusal never waits for the lock. No case sits within 1 s of a boundary, so the margin a driver adds to a pulse does not matter.",
+  "cases": [
+    {
+      "name": "quiet-lane-fires",
+      "description": "The plain case: rest is proven since the start and nothing moved the relay after it.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "absent-member-is-unguarded",
+      "description": "No notIfOpenedSince: the order fires as always, even right after another pulse. It never looks at the guard.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 500, "result": "OK" }
+      ],
+      "order": { "atMs": 63000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "null-member-is-refused",
+      "description": "The presence of the member alone makes the order guarded. null is no instant, so nothing can be proven. The command MUST NOT be dropped as undecodable: it is answered.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": null },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "number-member-is-refused",
+      "description": "A number is not an RFC 3339 instant.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": 1766513051420 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "boolean-member-is-refused",
+      "description": "false does not mean unguarded.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": false },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "object-member-is-refused",
+      "description": "A wrong JSON type never makes the whole command fail to decode.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": {} },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "empty-string-member-is-refused",
+      "description": "An empty string is present, and unparseable.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": "" },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "unparseable-string-member-is-refused",
+      "description": "Not a date.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": "hace un momento" },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "string-without-offset-is-refused",
+      "description": "A local time without its offset is not an RFC 3339 instant: the bridge never guesses the zone.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "raw": "2026-12-23T18:04:06.420" },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "a-instant-in-the-future",
+      "description": "T is 10 s ahead of the bridge's clock. The lane has been quiet for ten minutes, so only condition a refuses.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 600000, "notIfOpenedSinceMs": 610000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "a-instant-too-far-back",
+      "description": "T is 200 s old, past the 180 s window. Only condition a refuses.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 600000, "notIfOpenedSinceMs": 400000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "a-instant-old-but-inside-the-window",
+      "description": "T is 170 s old: still usable.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}],
+      "order": { "atMs": 600000, "notIfOpenedSinceMs": 430000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "b-rest-never-proven",
+      "description": "Nothing has driven the relay to rest since the start: a crash may have left it closed.",
+      "driver": "held",
+      "timeline": [],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "totem-pulse-ended-after-t",
+      "description": "A guest showed a QR and the plate of the same car was read before: the pulse ended after T.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 500, "result": "OK" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "pulse-ended-before-t",
+      "description": "The previous car's pulse ended well before T: the lane is free.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 50000, "event": "PULSE", "durationMs": 500, "result": "OK" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "c-pulse-started-before-t-and-ended-after",
+      "description": "What counts is when the pulse ENDS. This one began before T and was still closing the contact 2 s after it.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 5000, "result": "OK" }
+      ],
+      "order": { "atMs": 68000, "notIfOpenedSinceMs": 63000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "long-pulse-ended-before-t",
+      "description": "The same pulse, with T after its end.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 5000, "result": "OK" }
+      ],
+      "order": { "atMs": 71000, "notIfOpenedSinceMs": 67000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "c-only-the-last-movement-counts",
+      "description": "An old pulse and a fresh one: the last one decides.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 20000, "event": "PULSE", "durationMs": 500, "result": "OK" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 500, "result": "OK" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "c-started-after-t",
+      "description": "The program started after the read (rest proven after T). It needs no rule of its own.",
+      "timeline": [{"atMs": 5000, "event": "REST_PROVEN"}],
+      "order": { "atMs": 9000, "notIfOpenedSinceMs": 2000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "started-before-t",
+      "description": "The program started shortly before T and proved rest.",
+      "timeline": [{"atMs": 1000, "event": "REST_PROVEN"}],
+      "order": { "atMs": 12000, "notIfOpenedSinceMs": 7000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "d-step-forward-hides-a-fresh-pulse",
+      "description": "The pulse ended about 2 s ago, but the clock then jumped 30 s ahead, so by the wall clock it ended before T. Condition d sees through it: less time has passed since the pulse than since T. Condition e refuses as well.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 100000, "event": "PULSE", "durationMs": 500, "result": "OK" },
+        { "atMs": 102000, "event": "CLOCK_STEP", "byMs": 30000 }
+      ],
+      "order": { "atMs": 103500, "notIfOpenedSinceMs": 128500 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "e-recent-step-forward",
+      "description": "The clock jumped ahead 10 s ago. Conditions a to d hold; the step alone refuses.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 100000, "event": "CLOCK_STEP", "byMs": 30000}],
+      "order": { "atMs": 110000, "notIfOpenedSinceMs": 135000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "e-recent-step-back",
+      "description": "The same with a step back.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 100000, "event": "CLOCK_STEP", "byMs": -30000}],
+      "order": { "atMs": 140000, "notIfOpenedSinceMs": 105000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "e-step-there-and-back",
+      "description": "Two steps that cancel each other, both inside the window. Comparing only the first and the last sample would miss them.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 100000, "event": "CLOCK_STEP", "byMs": 30000 },
+        { "atMs": 105000, "event": "CLOCK_STEP", "byMs": -30000 }
+      ],
+      "order": { "atMs": 120000, "notIfOpenedSinceMs": 115000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "e-many-small-steps",
+      "description": "Eight steps of 200 ms, one every 10 s: none passes the 250 ms tolerance by itself, together they do. The whole window is compared, not neighbours.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 100000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 110000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 120000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 130000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 140000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 150000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 160000, "event": "CLOCK_STEP", "byMs": 200 },
+        { "atMs": 170000, "event": "CLOCK_STEP", "byMs": 200 }
+      ],
+      "order": { "atMs": 180000, "notIfOpenedSinceMs": 176600 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "old-step-does-not-matter",
+      "description": "The step was 200 s ago, out of the 180 s window.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 100000, "event": "CLOCK_STEP", "byMs": 30000}],
+      "order": { "atMs": 300000, "notIfOpenedSinceMs": 325000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "unguarded-order-ignores-a-step",
+      "description": "After a step no plate opens for up to three minutes; everything else opens as always.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 100000, "event": "CLOCK_STEP", "byMs": 30000}],
+      "order": { "atMs": 110000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "pulse-running-is-refused-at-once",
+      "description": "Another order is pulsing the relay. T is later than the start of that pulse and no end has been recorded yet, so a check that only looks at the last end would fire. The lock is taken: refuse at once, without waiting for it.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 8000, "result": "OK" }
+      ],
+      "order": { "atMs": 64000, "notIfOpenedSinceMs": 62000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "two-access-points-one-relay-ended",
+      "description": "Access point B is wired to the same relay as A. The state belongs to the relay, so the pulse of B refuses the order of A.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 500, "result": "OK", "accessPoint": "B" }
+      ],
+      "order": { "atMs": 63000, "accessPoint": "A", "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "two-access-points-one-relay-running",
+      "description": "The same with the pulse of B still running.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 8000, "result": "OK", "accessPoint": "B" }
+      ],
+      "order": { "atMs": 64000, "accessPoint": "A", "notIfOpenedSinceMs": 62000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "two-access-points-one-relay-free",
+      "description": "The pulse of B ended before T: A fires.",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 50000, "event": "PULSE", "durationMs": 500, "result": "OK", "accessPoint": "B" }
+      ],
+      "order": { "atMs": 63000, "accessPoint": "A", "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "rest-written-after-t",
+      "description": "Driving the relay to rest is a movement too: the relay may have been closed until then (timed: the module reconnected after T; held: a resting write).",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 60000, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "rest-written-before-t",
+      "description": "The same, before T.",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 50000, "event": "REST_PROVEN"}],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "timed-failed-pulse-counts",
+      "description": "The call failed, but the module may have applied it: it counts as a whole pulse, from the return of the call.",
+      "driver": "timed",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 5000, "result": "ERROR" }
+      ],
+      "order": { "atMs": 68000, "notIfOpenedSinceMs": 63000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "timed-failed-pulse-ended-before-t",
+      "description": "An errored pulse does not take away the proof of rest: once it must have ended, the lane is free.",
+      "driver": "timed",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 60000, "event": "PULSE", "durationMs": 5000, "result": "ERROR" }
+      ],
+      "order": { "atMs": 71000, "notIfOpenedSinceMs": 67000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "held-pulse-could-not-return-to-rest",
+      "description": "The resting write at the end of the pulse failed long before T: the contact may still be closed. An equipment fault: the order writes the resting level once and is refused with no code. The next order is judged as usual.",
+      "driver": "held",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 20000, "event": "PULSE", "durationMs": 500, "result": "ERROR" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": null }
+    },
+    {
+      "name": "held-pulse-returned-to-rest-later",
+      "description": "The same, and a later resting write succeeded before T.",
+      "driver": "held",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 20000, "event": "PULSE", "durationMs": 500, "result": "ERROR" },
+        { "atMs": 30000, "event": "REST_PROVEN" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "held-rest-failed",
+      "description": "A resting write failed: rest is no longer proven, though it was. No code, as any failure of a held relay.",
+      "driver": "held",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 30000, "event": "REST_FAILED"}],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": null }
+    },
+    {
+      "name": "held-rest-failed-then-proven",
+      "description": "A later resting write proves rest again.",
+      "driver": "held",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 20000, "event": "REST_FAILED" },
+        { "atMs": 30000, "event": "REST_PROVEN" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "held-pulse-proves-rest-again",
+      "description": "The guard opened by hand after the failure. That pulse ended with a good resting write, which proves rest.",
+      "driver": "held",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 20000, "event": "REST_FAILED" },
+        { "atMs": 30000, "event": "PULSE", "durationMs": 500, "result": "OK" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    },
+    {
+      "name": "timed-never-connected",
+      "description": "The module has not answered since the start. The fault has its own code, not the lane's.",
+      "driver": "timed",
+      "timeline": [],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "MODULE_DISCONNECTED" }
+    },
+    {
+      "name": "timed-disconnected",
+      "description": "The module stopped answering before the order.",
+      "driver": "timed",
+      "timeline": [{"atMs": 0, "event": "REST_PROVEN"}, {"atMs": 50000, "event": "DISCONNECTED"}],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "MODULE_DISCONNECTED" }
+    },
+    {
+      "name": "timed-fault-is-looked-at-first",
+      "description": "The lane was just opened and the module is down: the answer names the fault.",
+      "driver": "timed",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 59000, "event": "PULSE", "durationMs": 500, "result": "OK" },
+        { "atMs": 61500, "event": "DISCONNECTED" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "MODULE_DISCONNECTED" }
+    },
+    {
+      "name": "timed-reconnected-after-t",
+      "description": "The module came back after T. A relay it finds is switched off on connect, so rest is proven only from then on.",
+      "driver": "timed",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 50000, "event": "DISCONNECTED" },
+        { "atMs": 60000, "event": "REST_PROVEN" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": false, "relayError": "LANE_JUST_OPENED" }
+    },
+    {
+      "name": "timed-reconnected-before-t",
+      "description": "It came back before T: the lane is free.",
+      "driver": "timed",
+      "timeline": [
+        { "atMs": 0, "event": "REST_PROVEN" },
+        { "atMs": 40000, "event": "DISCONNECTED" },
+        { "atMs": 50000, "event": "REST_PROVEN" }
+      ],
+      "order": { "atMs": 63000, "notIfOpenedSinceMs": 58000 },
+      "expected": { "fired": true, "relayError": null }
+    }
+  ]
+}
