@@ -62,7 +62,7 @@ except `COLMENA_MODBUS_ADDR`.
 
 | Key | Default | Validation (edged MUST refuse to start on any violation, like a bad GPIO map) |
 |---|---|---|
-| `COLMENA_MODBUS_ADDR` | — (required) | `<ipv4>` or `<ipv4>:<port>`. IPv4 **literal** only (no host names, no DNS). Address in RFC 1918 or `169.254.0.0/16`, or `127.0.0.0/8` only together with `COLMENA_MODBUS_IFACE=` (empty, simulator). Last octet 1–254: the prefix of the module link is not known to edged or the cloud, so "not a network or broadcast address" is defined as `.0` and `.255` refused (the reference link is a /30, §6.1). Port 1–65535, default `502`. |
+| `COLMENA_MODBUS_ADDR` | — (required) | `<ipv4>` or `<ipv4>:<port>`. IPv4 **literal** only (no host names, no DNS). Address in RFC 1918 or `169.254.0.0/16`, or `127.0.0.0/8` only together with `COLMENA_MODBUS_IFACE=` (empty, simulator). Last octet 1–254: the prefix of the module link is not known to edged or the cloud, so "not a network or broadcast address" is defined as `.0` and `.255` refused (the reference network is a /29, §6.1). Port 1–65535, default `502`. |
 | `COLMENA_MODBUS_UNIT_ID` | `1` | Integer 1–247 (0 is broadcast: rejected). |
 | `COLMENA_MODBUS_PROFILE` | `waveshare-eth-relay` | A profile id known to this edged build (§3). |
 | `COLMENA_MODBUS_RELAYS` | `8` | Integer 1–`min(MaxPhysicalSlot, profile.relays)` = 1–8. |
@@ -156,7 +156,7 @@ Module set-up facts from the wiki that the installer guide MUST cover:
 - Factory IP is `192.168.1.254` (restored by shorting the `DEF` pad > 5 s).
   It MUST be changed to the dedicated link address (default `192.168.50.2`,
   §6.1). Keeping `.1.254` is forbidden: it is the default LAN gateway of
-  common Mexican ISP modems, and a /30 on that range would shadow it.
+  common Mexican ISP modems, and a link on that range would shadow it.
 - Gateway type MUST be "non-storage / multi-host" (wiki warning: the
   storage type can drop responses).
 - The only password is the **web/Vircom configuration** login (factory empty
@@ -427,9 +427,25 @@ Rules:
 
 ### 6.1 Network isolation and socket binding
 
-- The module is cabled directly to a dedicated interface (no switch), link
-  `192.168.50.0/30`: host `192.168.50.1/30` on `colmena-io`, module
-  `192.168.50.2`. The interface has **no default route** and no gateway.
+- The modules sit on a dedicated interface, network `192.168.50.0/29`, with
+  **no default route** and no gateway:
+
+  | Address | Host |
+  |---|---|
+  | `192.168.50.1/29` | bridge, on `colmena-io` |
+  | `192.168.50.2` | Modbus relay module (this contract) |
+  | `192.168.50.3` | RS-485 reader module (reserved; not read by edged yet) |
+  | `192.168.50.4`–`.6` | reserved |
+
+  One module is cabled directly. Two share an unmanaged switch used **only**
+  for them: the relay module has no authentication, so the site LAN, the
+  modem and the cameras MUST NOT be on it. The first version of this link was
+  a `/30`; a relay module still set to that mask works with a `/29` bridge
+  (`.1` and `.2` are in the same `/30`).
+- The plate-reader mini PC (paid add-on, `colmena-lpr`) has its own interface
+  and network, `colmena-lpr` and `10.77.2.0/30`: bridge `.2`, mini PC `.1`.
+  Nothing is forwarded between it and `colmena-io`. The cameras stay behind
+  the mini PC and never reach the bridge.
 - edged dials with a `net.Dialer` whose `Control` sets `SO_BINDTODEVICE` to
   `COLMENA_MODBUS_IFACE`. Since Linux 5.7 an unprivileged process may set
   `SO_BINDTODEVICE` on a socket not yet bound to a device, so **edged needs
@@ -725,14 +741,16 @@ CLI in `colmena-edge-image/scripts/colmena-bridge`; hence `edged io`.)
 
 - The image keeps building `cm4-gpio` (default) and `revpi-connect4`; no new
   `HW=` value. A CM4 becomes `modbus-tcp` only from the admin (§4).
-- New udev rule `62-colmena-io.rules`: names the first USB Ethernet adapter
-  of the validated list (`0bda:8153` driver `r8152`, `0b95:1790` driver
-  `ax88179_178a`) `colmena-io` and sets `power/control=on` (autosuspend off).
-- A NetworkManager keyfile for `colmena-io`: `ipv4.method=manual`,
-  `192.168.50.1/30`, no gateway, `ipv4.never-default=true`,
-  `ipv6.method=disabled`, `autoconnect=true`.
-- nftables: drop forwarding to/from `colmena-io`; drop inbound on
-  `colmena-io` except established/related.
+- udev rule `62-colmena-io.rules`: names a USB Ethernet adapter of the
+  validated lists (drivers `r8152` and `ax88179_178a`) by the **physical USB
+  socket** of the carrier: path `1-1.2` → `colmena-io`, any other →
+  `colmena-lpr`; sets `power/control=on` (autosuspend off). Never by order of
+  appearance: with two adapters the relays could lose their port.
+- NetworkManager keyfiles: `colmena-io` `192.168.50.1/29` and `colmena-lpr`
+  `10.77.2.2/30`, both `ipv4.method=manual`, no gateway,
+  `ipv4.never-default=true`, `ipv6.method=disabled`, `autoconnect=true`.
+- nftables, for both interfaces: drop forwarding to/from them; drop inbound
+  except established/related.
 - `colmena-setup-wizard`: `hwcontrol.ParseVariant` accepts `modbus-tcp`
   (so a hand-edited `hardware.env` does not crash it) with a backend whose
   `Scan` describes «Módulo Modbus: se configura desde el admin» and whose
