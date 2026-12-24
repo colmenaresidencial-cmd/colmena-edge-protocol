@@ -305,6 +305,56 @@
       }
     },
     {
+      "name": "restart-reemits-unacknowledged-exit",
+      "description": "An exit use is the outbox of its event like an entry one: re-emitted with direction EXIT.",
+      "requires": "exits",
+      "trigger": "STARTUP",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:40:00.120Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "uploadedAt": null
+            }
+          ]
+        },
+        "buffer": {
+          "limit": 100000,
+          "pendingEvents": []
+        }
+      },
+      "expected": {
+        "emittedEvents": [
+          {
+            "protocolVersion": "0.1.1-alpha",
+            "eventId": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+            "eventType": "ACCESS_RESULT",
+            "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+            "occurredAt": "2026-12-02T18:40:00.120Z",
+            "payload": {
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:40:00.190Z",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "EXIT"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "backpressure-keeps-guest-grants",
       "description": "The buffer is at its limit when a new event is enqueued. The oldest droppable event goes; granted guest-pass events (method GUEST_QR, decisionSource EDGE_LOCAL, granted true) are never dropped, even when they are the oldest. A guest-pass denial is droppable. If only protected events remain, the buffer grows past the limit.",
       "trigger": "ENQUEUE",

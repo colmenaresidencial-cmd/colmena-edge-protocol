@@ -68,6 +68,18 @@ plugin-level event stays on the bridge: the daemon never forwards a guest-pass
 read to the cloud as an `ACCESS_REQUEST`. A plugin MUST NOT expose a read
 through any other channel.
 
+A code held in front of a scanner is re-read several times a second. That is
+one presentation: the plugin SHOULD drop a read identical to the previous one
+that arrives within a few seconds of it. An exit reader relies on this, since
+its decision opens again for the same code at once
+([wire-protocol.md §7.5.1](wire-protocol.md#751-decision-at-an-exit-reader)).
+
+Whether the reader is at an entrance or at an exit is local bridge
+configuration too, next to the access point; the daemon attributes the
+direction to the reader, never to what the code says. A site with one totem
+per direction runs one reader instance per direction, each with its own
+device and access point.
+
 ## 3. The five principles
 
 Plugins MUST honor these properties. Conformance tests

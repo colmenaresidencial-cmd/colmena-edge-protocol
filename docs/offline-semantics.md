@@ -108,7 +108,7 @@ online or not (§5.1 below, and [wire-protocol.md §7](wire-protocol.md#7-guest-
 
 ### 5.1 Guest passes at unattended readers (0.1.1-alpha)
 
-A guest-pass reader (a totem at an ENTRY access point) has nobody watching
+A guest-pass reader (a totem at an entrance or at an exit) has nobody watching
 it, so two rules differ from the rest of this document.
 
 **Bounded freshness, then fail-closed.** The bridge cannot learn about a
@@ -146,6 +146,23 @@ and alerts the inviter and the administrators.
 | Cloud unreachable, cache younger than `staleAfterSec` | Local decision on the cached list; events buffered |
 | Cloud unreachable longer than `staleAfterSec` | Denies every guest pass |
 | Bridge never synced, or clock more than `clockSkewToleranceSec` earlier than last sync | Denies every guest pass |
+
+**Leaving must not depend on the internet.** At an exit reader the bridge
+opens for every guest it admitted itself, for as long as it holds that entry
+use, with the cloud unreachable and past `staleAfterSec`. A guest it did not
+admit (they came in through another bridge, a plate or a guard) leaves on the
+cached `exits`, which does go stale. A guest whose entry use was already
+pruned is in that second group: after a sync that reflects the entry, `exits`
+is what lets them out. A pass that expired while the guest was inside never
+keeps them in
+([wire-protocol.md §7.5.1](wire-protocol.md#751-decision-at-an-exit-reader)).
+
+| Situation | Exit reader |
+|---|---|
+| Entry use held by this bridge | Opens, whatever the state of the cloud and of the cache |
+| Guest in the cached `exits`, cache fresh | Opens |
+| Guest in the cached `exits`, cache stale | Denies (`CACHE_STALE`): a guard opens |
+| Open failed | The guest may present the code again at once |
 
 ## 6. Guard override during outage
 
@@ -221,3 +238,5 @@ properties against the test vectors in `/conformance/test-vectors/`:
 - [ ] Guest passes: every unacknowledged pass use is re-emitted as an `ACCESS_RESULT` (`eventId = useId`) after a restart, and granted guest-pass events are never dropped by backpressure
 - [ ] Guest passes (cloud): a local decision is answered `202` only after it was applied or definitively ignored; transient failures answer `5xx`
 - [ ] Guest passes: a code matching no cached pass emits no event and is only counted
+- [ ] Exit readers (if supported): a guest this bridge admitted can leave offline and with a stale cache, also after the pass expired
+- [ ] Exit readers: an exit never spends the pass nor blocks an entry, and a failed exit never blocks the next attempt

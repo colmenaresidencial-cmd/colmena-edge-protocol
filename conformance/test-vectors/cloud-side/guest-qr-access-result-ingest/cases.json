@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "How the cloud ingests ACCESS_RESULT events of local guest-pass decisions on POST /v1/edge/events (wire-protocol.md §7.6). Each case gives the guest's state before the event, the event, and what the cloud MUST do. 202 is answered only after the event was applied (committed) or definitively ignored; a transient failure is answered 5xx (httpStatusClass) and leaves no trace. entryRecorded: the guest's entry and the code's use were recorded. auditFlags: flags on the audited access record (DUPLICATE_USE, ADMITTED_AFTER_REVOCATION, ADMITTED_AFTER_EXPIRY, CODE_NOT_CURRENT, OUT_OF_SCOPE); the names are illustrative, the distinctions are normative. notify: who is alerted (INVITER, COMMUNITY_ADMINS). guestStatusAfter: the guest's status after the event; includedInNextPull: whether the next GET /v1/edge/guest-passes lists the pass. given.codeHashIsCurrent says whether the event's codeHash is the hash of the guest's current code.",
+  "description": "How the cloud ingests ACCESS_RESULT events of local guest-pass decisions on POST /v1/edge/events (wire-protocol.md §7.6). Each case gives the guest's state before the event, the event, and what the cloud MUST do. 202 is answered only after the event was applied (committed) or definitively ignored; a transient failure is answered 5xx (httpStatusClass) and leaves no trace. entryRecorded: the guest's entry and the code's use were recorded. auditFlags: flags on the audited access record (DUPLICATE_USE, ADMITTED_AFTER_REVOCATION, ADMITTED_AFTER_EXPIRY, CODE_NOT_CURRENT, OUT_OF_SCOPE); the names are illustrative, the distinctions are normative. notify: who is alerted (INVITER, COMMUNITY_ADMINS). guestStatusAfter: the guest's status after the event; includedInNextPull: whether the next GET /v1/edge/guest-passes lists the pass. given.codeHashIsCurrent says whether the event's codeHash is the hash of the guest's current code. For an event with direction EXIT, exitRecorded says whether the visit was closed by it, inExitsNextPull whether the next list has the guest in `exits`, and the flags are DUPLICATE_EXIT and EXIT_WITHOUT_ENTRY.",
   "cases": [
     {
       "name": "grant-records-entry",
@@ -470,6 +470,256 @@
         "entryRecorded": false,
         "guardOverrideRecorded": false,
         "openApSent": false
+      }
+    },
+    {
+      "name": "exit-records-exit",
+      "description": "A guest inside leaves at an exit reader. The exit is committed before the 2xx, so the very next pull no longer has them in exits.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T20:10:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": true,
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "EXITED",
+        "includedInNextPull": false,
+        "inExitsNextPull": false
+      }
+    },
+    {
+      "name": "exit-frequent-keeps-the-pass",
+      "description": "A FREQUENT guest leaves: out of exits, still in passes. An exit spends nothing.",
+      "given": {
+        "guestKind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T20:10:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": true,
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "EXITED",
+        "includedInNextPull": true,
+        "inExitsNextPull": false
+      }
+    },
+    {
+      "name": "exit-already-out",
+      "description": "They left by another path, or the reader opened twice because the gate closed too soon: the first exit stands.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "EXITED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "3f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T20:10:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": false,
+        "auditFlags": [
+          "DUPLICATE_EXIT"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "EXITED",
+        "includedInNextPull": false,
+        "inExitsNextPull": false
+      }
+    },
+    {
+      "name": "exit-relay-failed",
+      "description": "The gate did not open: audit only, and the guest can try again.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "4a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "PLUGIN_ERROR",
+          "relayFired": false,
+          "openedAt": null,
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": false,
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ARRIVED",
+        "includedInNextPull": false,
+        "inExitsNextPull": true
+      }
+    },
+    {
+      "name": "exit-denied",
+      "description": "A denial at an exit reader is audit only.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "5b6c7d8e-9f0a-4b1c-8d3e-4f5a6b7c8d9e",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": false,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "NOT_INSIDE",
+          "relayFired": false,
+          "openedAt": null,
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": false,
+        "auditFlags": [],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "ACTIVE",
+        "includedInNextPull": true,
+        "inExitsNextPull": false
+      }
+    },
+    {
+      "name": "exit-after-nightly-close",
+      "description": "The nightly close had already ended the visit: the physical exit goes to the history and the status stays.",
+      "given": {
+        "guestKind": "ONE_TIME",
+        "guestStatus": "CLOSED_NO_EXIT",
+        "sectorInBridgeCommunity": true,
+        "codeHashIsCurrent": true,
+        "alreadyIngestedEventIds": []
+      },
+      "input": {
+        "protocolVersion": "0.1.1-alpha",
+        "eventId": "6c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f",
+        "eventType": "ACCESS_RESULT",
+        "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+        "occurredAt": "2026-12-02T20:10:00.120Z",
+        "payload": {
+          "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+          "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+          "method": "GUEST_QR",
+          "granted": true,
+          "decisionSource": "EDGE_LOCAL",
+          "reason": "OK",
+          "relayFired": true,
+          "openedAt": "2026-12-02T20:10:00.188Z",
+          "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "direction": "EXIT"
+        }
+      },
+      "expected": {
+        "httpStatus": 202,
+        "entryRecorded": false,
+        "exitRecorded": false,
+        "auditFlags": [
+          "EXIT_WITHOUT_ENTRY"
+        ],
+        "notify": [],
+        "openApSent": false,
+        "guestStatusAfter": "CLOSED_NO_EXIT",
+        "includedInNextPull": false,
+        "inExitsNextPull": false
       }
     }
   ]

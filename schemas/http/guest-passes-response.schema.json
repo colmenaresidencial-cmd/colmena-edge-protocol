@@ -39,9 +39,31 @@
       "maxItems": 50000,
       "description": "Every admissible pass of the bridge's community, each codeHash at most once, ordered by codeHash ascending (canonical order, so equal content yields an equal ETag). The cloud MUST NOT truncate the list; a list it cannot serve whole is an error response, never a partial 200. A bridge accepts any order.",
       "items": { "$ref": "#/$defs/guestPass" }
+    },
+    "exits": {
+      "type": ["array", "null"],
+      "maxItems": 50000,
+      "description": "Additive. Every guest of the bridge's community who is inside now and has a current code, whatever the window or kind of the pass: what an exit reader opens for (wire-protocol.md §7.5.1). Each codeHash at most once within exits, ordered by codeHash ascending; the same codeHash may also be in passes. Part of the ETag. Never truncated, and never merged into passes: an entry reader admits whatever passes lists. Absent or null means empty; a bridge without exit readers ignores it. The cloud sends an array.",
+      "items": { "$ref": "#/$defs/guestExit" }
     }
   },
   "$defs": {
+    "guestExit": {
+      "type": "object",
+      "required": ["guestId", "codeHash"],
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The guest who is inside. Echoed as ACCESS_RESULT.credentialId."
+        },
+        "codeHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 of the guest's current code (wire-protocol.md §7.2)."
+        }
+      }
+    },
     "guestPass": {
       "type": "object",
       "required": ["guestId", "codeHash", "kind", "validUntil"],

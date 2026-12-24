@@ -152,7 +152,8 @@ bridge on a guest pass (`method: "GUEST_QR"`, `decisionSource:
 
 Both new members are optional for every other kind of `ACCESS_RESULT`;
 receivers MUST ignore members they do not know. The `reason` enum gains
-`NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE` (§7.5). The schema is
+`NOT_YET_VALID`, `ANTI_PASSBACK` and `CACHE_STALE` (§7.5), and `NOT_INSIDE`
+for a code refused at an exit reader (§7.5.1). The schema is
 [`schemas/events/access-result.schema.json`](../schemas/events/access-result.schema.json).
 
 **Resident codes (0.1.1-alpha, additive).** A grant the bridge gave to a
@@ -232,8 +233,8 @@ implements guest-pass sync (§7) adds:
 |---|---|
 | `guestPassesSyncedAt` | The cache's `syncedAt` (§7.4). Absent: the bridge does not implement guest passes. |
 | `guestPassCount` | Passes in the local cache. |
-| `pendingPassUses` | Local admissions whose `ACCESS_RESULT` the cloud has not acknowledged yet. Includes resident entries (§8). |
-| `unknownCodeCount` | Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes), and resident codes denied by rows 2 to 4 of §8.4, counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when `uptimeSeconds` drops. |
+| `pendingPassUses` | Local grants, entries and exits, whose `ACCESS_RESULT` the cloud has not acknowledged yet. Includes resident entries (§8). |
+| `unknownCodeCount` | Presentations at guest-pass readers that matched no cached pass (unknown, malformed or guard codes; at an exit reader, nothing the bridge knows, §7.5.1), and resident codes denied by rows 2 to 4 of §8.4, counted since the daemon started. The cloud derives a rate from successive reports and resets its baseline when `uptimeSeconds` drops. |
 
 The cloud SHOULD alert operators when an `ONLINE` bridge reports a
 `guestPassesSyncedAt` more than 2 minutes old: it is reachable but its pulls
@@ -476,9 +477,11 @@ receipt the bridge schedules a pull of `GET /v1/edge/guest-passes` (§7.4).
 
 - The cloud enqueues one hint per bridge of the community after **any**
   change that can alter that bridge's list (issue, cancel, arrival, exit,
-  renew, update, automatic close). It SHOULD coalesce bursts by deriving
-  `commandId` from the bridge and a short time bucket, so duplicates collapse
-  in its outbox.
+  renew, update, automatic close). A change of **who is inside** alters
+  `exits` (§7.3) whatever caused it: a reader, a plate, a guard's scan, a
+  manual arrival or exit, a cancellation, the nightly close. It SHOULD
+  coalesce bursts by deriving `commandId` from the bridge and a short time
+  bucket, so duplicates collapse in its outbox.
 - **Coalescing invariant.** A hint that is dropped as a duplicate is covered
   only if the pull triggered by the surviving hint reads the list after the
   dropped change committed. So when the cloud coalesces by time bucket:
@@ -623,10 +626,12 @@ plate reads.
 
 ## 7. Guest passes (0.1.1-alpha)
 
-A guest pass lets an invited guest open an **unattended ENTRY reader** (a
-totem with a code reader) wired to a bridge, with or without internet. The
-cloud owns the passes; the bridge keeps a full copy of the admissible ones
-and **always decides locally**. Nobody has to be watching the gate.
+A guest pass lets an invited guest open an **unattended reader** (a totem
+with a code reader) wired to a bridge, with or without internet: at the
+entrance to come in and, where the site has one, at the exit to leave. The
+cloud owns the passes; the bridge keeps a full copy of the admissible ones,
+and of the guests who are inside, and **always decides locally**. Nobody has
+to be watching the gate.
 
 ```
 resident app ──▶ cloud ──── GUEST_PASSES_SYNC (SSE hint) ─────▶ bridge ◀── reader
@@ -639,19 +644,23 @@ resident app ──▶ cloud ──── GUEST_PASSES_SYNC (SSE hint) ───
   (The reader plugin hands the read to the daemon as a plugin-level
   `AccessRequestEvent`, [plugin-sdk.md §2.1](plugin-sdk.md#21-code-readers-guest-passes);
   that never leaves the bridge.)
-- A guest-pass reader is **ENTRY-only** in 0.1.x. Exits stay with the
-  attended paths.
-- Which reader is a guest-pass reader, and which access point it opens, is
-  local bridge configuration (written at installation). It is not on the
-  wire.
+- A guest-pass reader works in **one direction**, `ENTRY` or `EXIT`. An
+  entry reader decides with §7.5 over `passes`; an exit reader with §7.5.1
+  over `exits`. A site with exit totems has one reader per direction; a site
+  without them leaves exits to the attended paths. Exit readers are optional
+  for a bridge: one without them ignores `exits`.
+- Which reader is a guest-pass reader, its direction, and which access point
+  it opens, is local bridge configuration (written at installation). It is
+  not on the wire.
 - Attended paths (a guard scanning or typing a code in caseta) keep using the
   cloud online; they are not part of this protocol.
 
 ### 7.1 Data minimization
 
 The bridge receives only what it needs to decide: a guest id, the hash of
-the guest's current code, the pass kind and its window. Never names, phone
-numbers, plates, the inviter, or the code itself. Neither side logs a
+the guest's current code, the pass kind and its window, and which of those
+guests are inside now. Never names, phone numbers, plates, the inviter, or
+the code itself. Neither side logs a
 presented code, a QR payload or a guard code: logs and audit trails carry
 the `codeHash` only.
 
@@ -746,6 +755,12 @@ Every response carries `Cache-Control: no-store`.
       "validFrom": "ISO-8601 or null",
       "validUntil": "ISO-8601"
     }
+  ],
+  "exits": [
+    {
+      "guestId": "uuid",
+      "codeHash": "64 lowercase hex"
+    }
   ]
 }
 ```
@@ -761,14 +776,17 @@ Every response carries `Cache-Control: no-store`.
 | `passes[].kind` | `ONE_TIME`: one local admission per issue cycle. `FREQUENT`: many, with anti-passback. Later versions may add kinds; a bridge skips a pass whose kind it does not know (§7.4). |
 | `passes[].validFrom` | Inclusive start of the window; `null` = no lower bound. |
 | `passes[].validUntil` | Exclusive end of the window; always later than `generatedAt`. |
+| `exits` | Optional (additive). The guests who are inside now and may leave at an exit reader (§7.5.1). Absent or `null` means empty. |
+| `exits[].guestId` | Echoed back as `ACCESS_RESULT.credentialId`. |
+| `exits[].codeHash` | §7.2, of the guest's current code. Unique within `exits`; the same code MAY also be in `passes`. |
 
 **Cloud rules**
 
 - **Full list, never a delta.** The bridge replaces its cache with exactly
   this list, so a pass that is absent is no longer admissible: cancellation,
   expiry and a spent one-time entry all converge by omission.
-- **Never truncated.** At most 50 000 passes; a list the cloud cannot serve
-  whole is an error status, never a partial `200`.
+- **Never truncated.** At most 50 000 `passes` and 50 000 `exits`; a list the
+  cloud cannot serve whole is an error status, never a partial `200`.
 - **Scope:** the passes of every sector of the bridge's community, read in
   one consistent (read-only) transaction.
 - **Included** (pinned by
@@ -779,6 +797,17 @@ Every response carries `Cache-Control: no-store`.
   cancelled, expired or used; the inviter is currently allowed to have guests
   admitted **and** has no entry-time window (the reader does not enforce
   schedules in 0.1.x; those guests are left to the attended, online check).
+- **Who is in `exits`** (pinned by
+  [`conformance/test-vectors/cloud-side/guest-passes-exits/`](../conformance/test-vectors/cloud-side/guest-passes-exits/cases.json)):
+  every guest of the community who is **inside now** and has a current code.
+  Nothing else counts: not the window of the pass, nor its kind, nor whether
+  the inviter may still have guests admitted, nor a schedule, nor the legacy
+  cutoff. Nobody is kept inside by an expired pass. `exits` has no window for
+  that reason.
+- **`exits` never go in `passes`.** An installed bridge admits at the ENTRY
+  whatever `passes` lists, so a spent pass that reappeared there would open
+  the entrance again. A guest with a `FREQUENT` pass who is inside is in both
+  arrays, each for its own reason.
 - **Legacy cutoff.** When the cloud has a cutoff for legacy signed QRs (the
   instant after which it rejects them online), a guest whose current QR is
   legacy is **excluded** once `generatedAt` is at or past the cutoff, and is
@@ -786,14 +815,14 @@ Every response carries `Cache-Control: no-store`.
   configured cutoff legacy passes are listed like short ones. Short codes
   ignore the cutoff. A reader therefore never admits offline a code the
   cloud would reject online.
-- **Canonical order and ETag.** `passes` is ordered by `codeHash`
-  (ascending, byte order of the lowercase hex). The **ETag** is a strong
-  hash of a deterministic serialization of everything in the body **except
-  `generatedAt`** (so `staleAfterSec`, `frequentCooldownSec` and
-  `clockSkewToleranceSec` changes do produce a `200`): the same content MUST
-  give the same ETag whatever order the passes were read in, otherwise a
-  `304` is never produced. An unchanged list answers `304` to a matching
-  `If-None-Match`. Pinned by
+- **Canonical order and ETag.** `passes` and `exits` are each ordered by
+  `codeHash` (ascending, byte order of the lowercase hex). The **ETag** is a
+  strong hash of a deterministic serialization of everything in the body
+  **except `generatedAt`** (so changes of `exits`, `staleAfterSec`,
+  `frequentCooldownSec` and `clockSkewToleranceSec` do produce a `200`): the
+  same content MUST give the same ETag whatever order the lists were read in,
+  otherwise a `304` is never produced. An unchanged list answers `304` to a
+  matching `If-None-Match`. Pinned by
   [`conformance/test-vectors/cloud-side/guest-passes-etag/`](../conformance/test-vectors/cloud-side/guest-passes-etag/cases.json).
 - **ETag and content coding.** The `ETag` MAY vary with the response's
   `Content-Encoding` (RFC 9110 §8.8.3), for example when a proxy or the
@@ -802,8 +831,8 @@ Every response carries `Cache-Control: no-store`.
   unchanged in `If-None-Match`. The cloud MUST answer `304` to any tag it
   issued for the same list content, in either coding (identity or gzip).
 - **List disabled.** A cloud that implements the §7.6 ingest but has the
-  list turned off for this bridge's community answers `200` with an empty
-  `passes` array, never `404`: the bridge applies it, so its readers fail
+  list turned off for this bridge's community answers `200` with empty
+  `passes` and `exits`, never `404`: the bridge applies it, so its readers fail
   closed within one pull instead of waiting for `staleAfterSec`. Pinned by
   the `list-disabled-empty-200` case of
   [`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).
@@ -830,20 +859,25 @@ hint coalescing relies on (§3.6).
 **Applying a `200`**
 
 1. Validate the whole body. A missing required member, a malformed
-   `codeHash`, or a `codeHash` listed twice rejects the response; the cache
-   is never partially applied. Validation MUST NOT reject a pass because of
-   its `kind` value (any non-empty string is well-formed) or because of
-   members it does not know.
+   `codeHash`, or a `codeHash` listed twice in `passes`, or twice in `exits`,
+   rejects the response; the cache is never partially applied. Validation
+   MUST NOT reject a pass because of its `kind` value (any non-empty string is
+   well-formed) or because of members it does not know.
 2. Discard the response if `generatedAt` is not later than the stored
    `syncedAt`.
 3. Skip passes whose `kind` the bridge does not know (never admit them);
    ignore unknown members.
-4. In **one durable transaction**: replace the passes, store `syncedAt =
-   generatedAt`, `staleAfterSec`, `frequentCooldownSec`,
-   `clockSkewToleranceSec` (300 when absent) and the `ETag`, and prune pass
-   uses (below).
+4. In **one durable transaction**: replace the passes and the exits (a body
+   without `exits` leaves none), store `syncedAt = generatedAt`,
+   `staleAfterSec`, `frequentCooldownSec`, `clockSkewToleranceSec` (300 when
+   absent) and the `ETag`, and prune pass uses (below).
 
-**Applying a `304`**: keep the passes and set `syncedAt` to the
+A bridge that starts to use `exits` holds an `ETag` it stored before, for a
+body whose `exits` it threw away. It MUST NOT send that tag: the `304` would
+leave it without exits until the list changes. It makes its first pull after
+the upgrade without `If-None-Match`.
+
+**Applying a `304`**: keep the passes and the exits, and set `syncedAt` to the
 `X-Colmena-Generated-At` header if it parses and is later than the stored
 value; otherwise leave `syncedAt` as is. Then prune pass uses: a `304`, with
 or without the header, is a successful pull.
@@ -853,17 +887,33 @@ discarded or rejected `200` and every error status are not: they change
 nothing, pass uses included.
 
 **Pass uses.** Every local admission is recorded as a pass use (`useId`,
-`codeHash`, `guestId`, `kind`, `accessPointId`, `occurredAt`, `relayFired`,
-`openedAt`, `uploadedAt`) **durably, before the relay fires**, with
-`relayFired` and `openedAt` null until the local open returns. A bridge holds
-at most one use per `ONE_TIME` `codeHash` (the check-and-insert of §7.5
+`codeHash`, `guestId`, `direction`, `kind`, `accessPointId`, `occurredAt`,
+`relayFired`, `openedAt`, `uploadedAt`) **durably, before the relay fires**,
+with `relayFired` and `openedAt` null until the local open returns. A use
+with no recorded `direction` is an `ENTRY` one. A bridge holds at most one
+`ENTRY` use per `ONE_TIME` `codeHash` (the check-and-insert of §7.5
 guarantees it; an implementation SHOULD back it with a unique index).
 `uploadedAt` is set when the cloud acknowledges (2xx) the use's
 `ACCESS_RESULT`. After a successful pull that **started at**
-`pullStartedAt`, the bridge deletes the uses with `uploadedAt <
+`pullStartedAt`, the bridge deletes the `ENTRY` uses with `uploadedAt <
 pullStartedAt` that are either `ONE_TIME`, or `FREQUENT` with `occurredAt <=
 now - frequentCooldownSec` (they no longer block anything). Everything else
 stays.
+
+A grant at an exit reader is recorded the same way with `direction: "EXIT"`
+and no `kind` (`exits` does not carry one, and an exit spends nothing). After
+the same pull, and once the `ENTRY` uses have been pruned, the bridge deletes
+an `EXIT` use when all three hold:
+
+- `uploadedAt < pullStartedAt`;
+- `occurredAt <= now - max(frequentCooldownSec, 30 s)`, so rule 2 of §7.5.1
+  still finds it;
+- no `ENTRY` use of the same `codeHash` recorded before it, with `relayFired`
+  not `false`, is still held. Without the exit after it, that entry would
+  read as "still inside" (rule 3 of §7.5.1).
+
+The bridge also stores `lastPullStartedAt`, the `pullStartedAt` of its last
+successful pull, which rule 5 of §7.5.1 compares with `uploadedAt`.
 
 This is safe only because the cloud applies an acknowledged admission
 **before** it answers 2xx (§7.6), and only serves this endpoint if it does
@@ -895,12 +945,17 @@ the event, or the event buffer overflows:
 - Granted `GUEST_QR` / `EDGE_LOCAL` events MUST NOT be dropped by buffer
   backpressure (offline-semantics.md §4); the bridge drops other events
   first, and if only such events remain the buffer grows past its limit.
+- A bridge with an exit reader sends the grants of one `codeHash` in the order
+  it recorded them: it does not send one while an earlier one is not
+  acknowledged. The cloud places each report after the ones it has, so an
+  exit that overtook its entry could leave a guest who is gone listed as
+  inside.
 
 Pinned by
 [`conformance/test-vectors/edge-side/guest-pass-outbox/`](../conformance/test-vectors/edge-side/guest-pass-outbox/cases.json).
 
 **Wipe.** Decommissioning (`WIPE`, and every other wipe path, §3.7) deletes
-the passes, the pass uses and the sync state.
+the passes, the exits, the pass uses and the sync state.
 
 Apply rules are pinned by
 [`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).
@@ -943,7 +998,8 @@ first matching rule:
 - A presentation whose `codeHash` matches a cached pass emits exactly **one**
   `ACCESS_RESULT`: `method: "GUEST_QR"`, `decisionSource: "EDGE_LOCAL"`,
   `credentialId: guestId`, `codeHash`, `direction: "ENTRY"`, `granted` and
-  `reason` from the table, `occurredAt` = decision time.
+  `reason` from the table, `occurredAt` = decision time. (An exit reader
+  sends `direction: "EXIT"`; §7.5.1 says what it matches.)
 - On GRANT, `eventId` is the `useId` (UUIDv4); the event is sent once the
   local open returned, with `relayFired`/`openedAt` describing the real
   actuation. If the open failed or timed out, the event still says `granted:
@@ -961,6 +1017,66 @@ first matching rule:
 Decisions are pinned by
 [`conformance/test-vectors/edge-side/guest-pass-evaluator/`](../conformance/test-vectors/edge-side/guest-pass-evaluator/cases.json).
 
+#### 7.5.1 Decision at an exit reader
+
+An exit reader does not ask whether the guest may enter. It asks whether
+whoever holds this code is inside, so that a code cannot open the gate for
+someone the site never let in. The window of the pass, its kind and the
+inviter do not matter: nobody is kept inside by an expired pass.
+
+At time `now`, over the pass uses of this `codeHash`:
+
+- **U** is the latest `EXIT` use whose `relayFired` is not `false`. An exit
+  whose open failed is not a **U**: the gate never moved, so it blocks
+  nothing and the guest may try again at once.
+- **E** is the latest `ENTRY` use whose `relayFired` is not `false`.
+- "Latest" and "later" follow the order in which the bridge **recorded** the
+  uses, not their `occurredAt`: a clock that moves back must not make an
+  entry look older than the exit before it.
+
+The first matching rule decides:
+
+| # | Condition | Decision | `reason` |
+|---|---|---|---|
+| 1 | No `codeHash` (malformed or guard code) | DENY | `UNKNOWN_CREDENTIAL` |
+| 2 | U exists, no E is later than U, and `0 <= now - U.occurredAt < 30 s` | GRANT | `OK` |
+| 3 | E exists, and it is later than U or there is no U | GRANT | `OK` |
+| 4 | The cache is not fresh (rule 1 of §7.5) | DENY | `CACHE_STALE` |
+| 5 | U exists, and `U.uploadedAt` is null or not earlier than `lastPullStartedAt` | DENY | `ALREADY_USED` |
+| 6 | `codeHash` is in `exits` | GRANT | `OK` |
+| 7 | otherwise | DENY | `NOT_INSIDE` if `codeHash` matches a cached pass, else `UNKNOWN_CREDENTIAL` |
+
+- Rule 2 lets the guest try again when the gate closed before the car moved,
+  with the same grace a guard's repeated scan has online; the cloud answers
+  the second event as a duplicate exit (§7.6). A code held in front of the
+  scanner is one read
+  ([plugin-sdk.md §2.1](plugin-sdk.md#21-code-readers-guest-passes)).
+- Rule 3 needs no list: this bridge let them in, so they can leave with no
+  internet and with a stale cache. Once a successful pull reflects the entry,
+  `exits` carries it and the entry use may be pruned (§7.4).
+- Rule 5 covers the time between an exit and the first list that knows about
+  it. `U.uploadedAt < lastPullStartedAt` means that the cloud had applied the
+  exit before it read the list, so from then on `exits` is right about this
+  guest, also when they came back in through a guard. Both times are readings
+  of the bridge's own clock, never compared with the cloud's.
+- An exit never spends the pass and never blocks an entry: rules 5 and 6 of
+  §7.5 look at `ENTRY` uses only. An entry never blocks an exit.
+
+On GRANT the bridge does what §7.5 says for an entry: the use (`direction:
+"EXIT"`) and the decision in one durable transaction, then the local
+`OPEN_AP`, one `ACCESS_RESULT` with `eventId = useId` and `direction:
+"EXIT"`, `PLUGIN_ERROR` when the open failed, the outbox and the wipe of
+§7.4, and no detail for the presenter.
+
+Every GRANT, and every denial with `ALREADY_USED` or `NOT_INSIDE`, emits
+exactly one event. `CACHE_STALE` emits one when the `codeHash` matches a cached pass, an entry of `exits`, or when U or E exists.
+`credentialId` is the `guestId` found in any of them. Every other
+presentation (`UNKNOWN_CREDENTIAL`, and `CACHE_STALE` for a code the bridge
+knows nothing of) emits no event and increments `unknownCodeCount`.
+
+Decisions are pinned by
+[`conformance/test-vectors/edge-side/guest-pass-exit-evaluator/`](../conformance/test-vectors/edge-side/guest-pass-exit-evaluator/cases.json).
+
 ### 7.6 Cloud ingest of local decisions
 
 On `POST /v1/edge/events`, for an `ACCESS_RESULT` with `method: "GUEST_QR"`
@@ -975,8 +1091,9 @@ and `decisionSource: "EDGE_LOCAL"`, the cloud MUST:
    and lets a `ONE_TIME` pass in twice.
 3. **Check scope.** The guest must belong to the bridge's community;
    otherwise the event is audited and has no effect.
-4. Record the guest's entry and the code use only when `granted` and
-   `relayFired` are both true, and only while the guest can still enter:
+4. For `direction: "ENTRY"` (or none), record the guest's entry and the code
+   use only when `granted` and `relayFired` are both true, and only while the
+   guest can still enter:
    - **Already inside** (it entered through another reader or caseta): audit a
      **duplicate use** instead of rejecting. The entry already happened, and
      the earliest `occurredAt` wins.
@@ -994,9 +1111,24 @@ and `decisionSource: "EDGE_LOCAL"`, the cloud MUST:
    - If `codeHash` is not the hash of the guest's current code (the code
      changed after the bridge's last sync), the cloud SHOULD add a **code not
      current** flag to whatever it records.
+   For `direction: "EXIT"`, and on the same two conditions, record that the
+   guest left:
+   - **Inside:** mark the exit at `occurredAt`. The guest leaves `exits` with
+     that same commit, which is what rule 5 of §7.5.1 relies on.
+   - **Already out** (they left by another path, or the guest tried again
+     under rule 2 of §7.5.1): audit a **duplicate exit**; the first one
+     stands.
+   - **Not recorded inside** (the entry has not been reported yet, the
+     nightly close came first, or the guest was cancelled), or an exit of an
+     **earlier visit** reported late: record the physical exit in the history
+     without changing the guest's status. When the entry of that visit is
+     reported afterwards, the cloud SHOULD close the visit with this exit
+     instead of listing the guest in `exits`.
+   - Never an entry and never a use of the pass, whatever the guest's status.
 5. Treat `granted: false`, and `granted: true` with `relayFired: false`, as
-   audit only: no state change. In the second case the pass stays listed, so
-   the bridge prunes its use and the guest can try again.
+   audit only: no state change. In the second case the pass stays listed (and
+   a guest who was leaving stays in `exits`), so the bridge prunes its use and
+   the guest can try again.
 6. **Never** send an `OPEN_AP` for it: the relay already fired.
 7. Treat the relay plugin's acknowledgement of a bridge-local open
    (`eventId = "local-<useId>-ack"`) as relay telemetry, never as a guard
@@ -1034,6 +1166,18 @@ seconds. Pinned by
   A cloud with the ingest whose list is disabled answers `200` with an empty
   `passes` array (§7.3), so readers fail closed within one pull. Implementations
   that support guest passes SHOULD advertise `0.1.1-alpha`.
+- **Exits are additive.** `exits` is an optional member and a bridge ignores
+  members it does not know (§7.4), so an installed bridge applies the same
+  `passes` as before. An entry reader never reads `exits`. The reason
+  `NOT_INSIDE` and `direction: "EXIT"` are sent only by a bridge with an exit
+  reader.
+- **Exit readers need a cloud that serves `exits`** and that ingests
+  `direction: "EXIT"` (§7.6); deploy it before turning one on. With an older
+  cloud such a reader fails closed, not open: it lets out only the guests
+  whose entry use this bridge still holds (rule 3 of §7.5.1). As soon as a
+  pull prunes that use, a `ONE_TIME` guest reads as `UNKNOWN_CREDENTIAL` and a
+  `FREQUENT` one as `NOT_INSIDE`, and a guard has to open. The same holds for
+  a guest admitted in caseta, whose entry this bridge never saw.
 - A legacy signed QR keeps working at a reader while it is still the
   guest's current QR (§7.2) and the cloud's legacy cutoff has not passed
   (§7.3); the list caps its `validUntil` at the cutoff. Once the guest's pass
@@ -1200,7 +1344,9 @@ The event of a grant:
 
 `eventId` is the `useId`. There is no `codeHash`. When the open failed the
 event still says `granted: true`, with `relayFired: false`, `openedAt: null`
-and `reason: "PLUGIN_ERROR"`. Pinned by
+and `reason: "PLUGIN_ERROR"`. The direction of the reader (§7) changes nothing
+here: a resident code at an exit reader opens only when that access point is
+one of the credential's `doors`, and is reported as above. Pinned by
 [`conformance/test-vectors/edge-side/resident-code-evaluator/`](../conformance/test-vectors/edge-side/resident-code-evaluator/cases.json).
 
 ### 8.5 Cloud ingest

@@ -42,8 +42,24 @@ the lane itself before it fires an order the cloud sent on its own. Additive and
 off by default: old bridges ignore the new members and never send the event, old
 clouds never turn it on (see `docs/wire-protocol.md` §9).
 
+Exit readers: a guest leaves with the same QR at a totem at the exit, decided by
+the bridge without internet. Additive: installed bridges ignore the new `exits`
+member and admit exactly what they admitted before (see
+`docs/wire-protocol.md` §7.5.1).
+
 ### Added
 
+- Exit readers for guest passes (`wire-protocol.md` §7.5.1): optional member
+  `exits` in the `200` body of `GET /v1/edge/guest-passes` (who is inside now,
+  part of the `ETag`), exit decision table, pass uses with a `direction`,
+  `direction: "EXIT"` in `ACCESS_RESULT` and its ingest (§7.6), and the reason
+  `NOT_INSIDE`. A change of who is inside enqueues `GUEST_PASSES_SYNC` (§3.6).
+  Example `examples/payloads/access-result-guest-qr-local-exit.json`. Vectors
+  `edge-side/guest-pass-exit-evaluator/` and `cloud-side/guest-passes-exits/`,
+  and new cases in `edge-side/guest-passes-pull/`,
+  `edge-side/guest-pass-outbox/`, `edge-side/guest-pass-evaluator/`,
+  `cloud-side/guest-passes-etag/` and
+  `cloud-side/guest-qr-access-result-ingest/`.
 - Plate reads (`wire-protocol.md` §9): event `PLATE_READ` (§2.5), sent outside the
   event buffer, schema `schemas/events/plate-read.schema.json`;
   `GET /v1/edge/snapshot` top-level `plateReads` member (`{enabled, laneIds}` or

@@ -117,7 +117,8 @@ The four kinds of identities that present credentials:
 
 A guest's right to enter, issued by the cloud and shown as a QR (see
 [wire-protocol.md §7](wire-protocol.md#7-guest-passes-011-alpha)). The bridge
-caches only `guestId`, `codeHash`, `kind` and the validity window.
+caches only `guestId`, `codeHash`, `kind` and the validity window, and the
+`guestId` and `codeHash` of the guests who are inside.
 
 - **Short code** — the pass's current code: 16 Crockford base32 symbols
   (80 random bits), stable for the life of the guest's invitation.
@@ -133,15 +134,27 @@ caches only `guestId`, `codeHash`, `kind` and the validity window.
 
 ### Guest-pass reader
 
-An unattended code reader (a totem) bound to an ENTRY access point in the
+An unattended code reader (a totem) bound to one access point, and to one
+direction (ENTRY unless it is an [exit reader](#exit-reader)), in the
 bridge's local configuration. The bridge decides every presentation locally
 from its cached pass list.
+
+### Exit reader
+
+A guest-pass reader bound to an EXIT access point. It opens for a guest who
+is inside: one this bridge admitted, or one the cloud lists in `exits`, even
+if the pass has expired since
+([wire-protocol.md §7.5.1](wire-protocol.md#751-decision-at-an-exit-reader)).
+Otherwise it answers `NOT_INSIDE`, or `UNKNOWN_CREDENTIAL` for a code it does
+not know.
 
 ### Anti-passback
 
 The rule that denies a `FREQUENT` pass presented again within
 `frequentCooldownSec` of its last admission at that bridge, so one code
-cannot let a queue of people in.
+cannot let a queue of people in. An exit reader has no such rule: the same
+code opens again for 30 seconds after its last exit, for a car that did not
+get through.
 
 ### Freshness (`syncedAt`, `staleAfterSec`)
 
@@ -153,10 +166,11 @@ succeeds.
 
 ### Pass use
 
-The bridge's durable record of one local guest-pass admission. It blocks a
-`ONE_TIME` replay and enforces anti-passback, and it is the outbox of the
-grant's `ACCESS_RESULT`: re-sent until the cloud acknowledges it, then pruned
-by a later successful pull.
+The bridge's durable record of one local guest-pass grant, an entry or an
+exit. An entry use blocks a `ONE_TIME` replay and enforces anti-passback, and
+says that the guest is inside; an exit use never spends the pass. Both are the
+outbox of the grant's `ACCESS_RESULT`: re-sent until the cloud acknowledges
+it, then pruned by a later successful pull.
 
 ### Decision source
 

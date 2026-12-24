@@ -26,5 +26,15 @@
       "validFrom": null,
       "validUntil": "2028-12-01T18:00:00Z"
     }
+  ],
+  "exits": [
+    {
+      "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+      "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+    },
+    {
+      "guestId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a",
+      "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15"
+    }
   ]
 }

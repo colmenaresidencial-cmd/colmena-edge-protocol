@@ -1,0 +1,272 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "description": "Who the cloud lists in `exits` of GET /v1/edge/guest-passes (wire-protocol.md §7.3). The candidates have the members of guest-passes-inclusion, at the same generatedAt = 2026-12-02T18:00:00Z. inExits says whether the guest is in `exits`; inPasses, whether the same body also has them in `passes`.",
+  "cases": [
+    {
+      "name": "one-time-inside",
+      "description": "A ONE_TIME guest who came in: their pass is spent, and they can leave.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "frequent-inside",
+      "description": "A FREQUENT guest who came in is in both lists.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": true
+      }
+    },
+    {
+      "name": "one-time-waiting",
+      "description": "Not in yet.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": true
+      }
+    },
+    {
+      "name": "frequent-waiting",
+      "description": "Not in yet.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ACTIVE",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": true
+      }
+    },
+    {
+      "name": "exited",
+      "description": "Already left.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "EXITED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "closed-no-exit",
+      "description": "The nightly close took them out of the site.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "CLOSED_NO_EXIT",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "cancelled",
+      "description": "A cancelled guest is not inside.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "CANCELLED",
+        "qrStatus": "CANCELLED",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "window-over",
+      "description": "The window ended while the guest was inside: they still leave.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-02T17:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "frequent-window-over",
+      "description": "The same for a FREQUENT pass, which is no longer in passes.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-02T17:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "inviter-not-allowed",
+      "description": "The inviter lost the right to have guests admitted. The guest is inside all the same.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "DENIED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "inviter-with-entry-window",
+      "description": "An entry schedule says nothing about leaving.",
+      "candidate": {
+        "kind": "FREQUENT",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2028-12-01T18:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": true,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "legacy-after-cutoff",
+      "description": "The legacy cutoff is for entering.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "LEGACY",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": "2026-12-01T00:00:00Z"
+      },
+      "expected": {
+        "inExits": true,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "no-current-code",
+      "description": "Without a current code there is nothing to present.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "NONE",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": true,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": false
+      }
+    },
+    {
+      "name": "other-community",
+      "description": "Out of scope.",
+      "candidate": {
+        "kind": "ONE_TIME",
+        "guestStatus": "ARRIVED",
+        "qrStatus": "ACTIVE",
+        "qrFormat": "SHORT",
+        "validUntil": "2026-12-03T06:00:00Z",
+        "inviterAccess": "ALLOWED",
+        "inviterHasEntryWindow": false,
+        "sectorInBridgeCommunity": false,
+        "legacyAcceptUntil": null
+      },
+      "expected": {
+        "inExits": false,
+        "inPasses": false
+      }
+    }
+  ]
+}
