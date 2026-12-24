@@ -152,9 +152,9 @@ not know.
 
 The rule that denies a `FREQUENT` pass presented again within
 `frequentCooldownSec` of its last admission at that bridge, so one code
-cannot let a queue of people in. At an exit reader, the rule that denies the
-same code within 10 seconds of its last exit; from there to 2 minutes the
-gate opens again, for a car that did not get through.
+cannot let a queue of people in. An exit reader has no such rule: the same
+code opens again for 30 seconds after its last exit, for a car that did not
+get through.
 
 ### Freshness (`syncedAt`, `staleAfterSec`)
 

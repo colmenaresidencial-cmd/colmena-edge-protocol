@@ -906,14 +906,14 @@ the same pull, and once the `ENTRY` uses have been pruned, the bridge deletes
 an `EXIT` use when all three hold:
 
 - `uploadedAt < pullStartedAt`;
-- `occurredAt <= now - max(frequentCooldownSec, 120 s)`, so rules 2 and 3 of
-  §7.5.1 still find it;
+- `occurredAt <= now - max(frequentCooldownSec, 30 s)`, so rule 2 of §7.5.1
+  still finds it;
 - no `ENTRY` use of the same `codeHash` recorded before it, with `relayFired`
   not `false`, is still held. Without the exit after it, that entry would
-  read as "still inside" (rule 4 of §7.5.1).
+  read as "still inside" (rule 3 of §7.5.1).
 
 The bridge also stores `lastPullStartedAt`, the `pullStartedAt` of its last
-successful pull, which rule 6 of §7.5.1 compares with `uploadedAt`.
+successful pull, which rule 5 of §7.5.1 compares with `uploadedAt`.
 
 This is safe only because the cloud applies an acknowledged admission
 **before** it answers 2xx (§7.6), and only serves this endpoint if it does
@@ -1034,21 +1034,22 @@ The first matching rule decides:
 | # | Condition | Decision | `reason` |
 |---|---|---|---|
 | 1 | No `codeHash` (malformed or guard code) | DENY | `UNKNOWN_CREDENTIAL` |
-| 2 | U exists, no E is later than U, and `0 <= now - U.occurredAt < 10 s` | DENY | `ANTI_PASSBACK` |
-| 3 | U exists, no E is later than U, and `0 <= now - U.occurredAt <= 120 s` | GRANT | `OK` |
-| 4 | E exists, and it is later than U or there is no U | GRANT | `OK` |
-| 5 | The cache is not fresh (rule 1 of §7.5) | DENY | `CACHE_STALE` |
-| 6 | U exists, and `U.uploadedAt` is null or not earlier than `lastPullStartedAt` | DENY | `ALREADY_USED` |
-| 7 | `codeHash` is in `exits` | GRANT | `OK` |
-| 8 | otherwise | DENY | `NOT_INSIDE` if `codeHash` matches a cached pass, else `UNKNOWN_CREDENTIAL` |
+| 2 | U exists, no E is later than U, and `0 <= now - U.occurredAt < 30 s` | GRANT | `OK` |
+| 3 | E exists, and it is later than U or there is no U | GRANT | `OK` |
+| 4 | The cache is not fresh (rule 1 of §7.5) | DENY | `CACHE_STALE` |
+| 5 | U exists, and `U.uploadedAt` is null or not earlier than `lastPullStartedAt` | DENY | `ALREADY_USED` |
+| 6 | `codeHash` is in `exits` | GRANT | `OK` |
+| 7 | otherwise | DENY | `NOT_INSIDE` if `codeHash` matches a cached pass, else `UNKNOWN_CREDENTIAL` |
 
-- Rule 2 absorbs a double read of the same exit. Rule 3 lets the guest try
-  again when the gate closed before the car moved; the cloud answers the
-  second event as a duplicate exit (§7.6).
-- Rule 4 needs no list: this bridge let them in, so they can leave with no
+- Rule 2 lets the guest try again when the gate closed before the car moved,
+  with the same grace a guard's repeated scan has online; the cloud answers
+  the second event as a duplicate exit (§7.6). A code held in front of the
+  scanner is one read
+  ([plugin-sdk.md §2.1](plugin-sdk.md#21-code-readers-guest-passes)).
+- Rule 3 needs no list: this bridge let them in, so they can leave with no
   internet and with a stale cache. Once a successful pull reflects the entry,
   `exits` carries it and the entry use may be pruned (§7.4).
-- Rule 6 covers the time between an exit and the first list that knows about
+- Rule 5 covers the time between an exit and the first list that knows about
   it. `U.uploadedAt < lastPullStartedAt` means that the cloud had applied the
   exit before it read the list, so from then on `exits` is right about this
   guest, also when they came back in through a guard. Both times are readings
@@ -1062,9 +1063,8 @@ On GRANT the bridge does what §7.5 says for an entry: the use (`direction:
 "EXIT"`, `PLUGIN_ERROR` when the open failed, the outbox and the wipe of
 §7.4, and no detail for the presenter.
 
-Every GRANT, and every denial with `ANTI_PASSBACK`, `ALREADY_USED` or
-`NOT_INSIDE`, emits exactly one event. `CACHE_STALE` emits one when the
-`codeHash` matches a cached pass, an entry of `exits`, or when U or E exists.
+Every GRANT, and every denial with `ALREADY_USED` or `NOT_INSIDE`, emits
+exactly one event. `CACHE_STALE` emits one when the `codeHash` matches a cached pass, an entry of `exits`, or when U or E exists.
 `credentialId` is the `guestId` found in any of them. Every other
 presentation (`UNKNOWN_CREDENTIAL`, and `CACHE_STALE` for a code the bridge
 knows nothing of) emits no event and increments `unknownCodeCount`.
@@ -1109,9 +1109,9 @@ and `decisionSource: "EDGE_LOCAL"`, the cloud MUST:
    For `direction: "EXIT"`, and on the same two conditions, record that the
    guest left:
    - **Inside:** mark the exit at `occurredAt`. The guest leaves `exits` with
-     that same commit, which is what rule 6 of §7.5.1 relies on.
+     that same commit, which is what rule 5 of §7.5.1 relies on.
    - **Already out** (they left by another path, or the guest tried again
-     under rule 3 of §7.5.1): audit a **duplicate exit**; the first one
+     under rule 2 of §7.5.1): audit a **duplicate exit**; the first one
      stands.
    - **Not recorded inside** (the entry has not been reported yet, the
      nightly close came first, or the guest was cancelled), or an exit of an
@@ -1169,7 +1169,7 @@ seconds. Pinned by
 - **Exit readers need a cloud that serves `exits`** and that ingests
   `direction: "EXIT"` (§7.6); deploy it before turning one on. With an older
   cloud such a reader fails closed, not open: it lets out only the guests
-  whose entry use this bridge still holds (rule 4 of §7.5.1). As soon as a
+  whose entry use this bridge still holds (rule 3 of §7.5.1). As soon as a
   pull prunes that use, a `ONE_TIME` guest reads as `UNKNOWN_CREDENTIAL` and a
   `FREQUENT` one as `NOT_INSIDE`, and a guard has to open. The same holds for
   a guest admitted in caseta, whose entry this bridge never saw.

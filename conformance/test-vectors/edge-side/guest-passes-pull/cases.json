@@ -1316,7 +1316,7 @@
     },
     {
       "name": "prune-exit-uses",
-      "description": "Exit uses go when acknowledged before the pull started and older than max(frequentCooldownSec, 120 s): u1. Kept: not acknowledged (u2), acknowledged when the pull had started (u3), 119.7 s old (u4).",
+      "description": "Exit uses go when acknowledged before the pull started and older than max(frequentCooldownSec, 30 s), here with a cooldown of 10 s: u1. Kept: not acknowledged (u2), acknowledged when the pull had started (u3), 29.7 s old (u4).",
       "requires": "exits",
       "pullStartedAt": "2026-12-02T18:10:00Z",
       "now": "2026-12-02T18:10:00.300Z",
@@ -1329,10 +1329,10 @@
               "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
               "direction": "EXIT",
               "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "occurredAt": "2026-12-02T18:08:00.300Z",
+              "occurredAt": "2026-12-02T18:09:30.300Z",
               "relayFired": true,
-              "openedAt": "2026-12-02T18:08:00.300Z",
-              "uploadedAt": "2026-12-02T18:08:01Z"
+              "openedAt": "2026-12-02T18:09:30.300Z",
+              "uploadedAt": "2026-12-02T18:09:31Z"
             },
             {
               "useId": "u2",
@@ -1362,10 +1362,10 @@
               "guestId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
               "direction": "EXIT",
               "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "occurredAt": "2026-12-02T18:08:00.600Z",
+              "occurredAt": "2026-12-02T18:09:30.600Z",
               "relayFired": true,
-              "openedAt": "2026-12-02T18:08:00.600Z",
-              "uploadedAt": "2026-12-02T18:08:01Z"
+              "openedAt": "2026-12-02T18:09:30.600Z",
+              "uploadedAt": "2026-12-02T18:09:31Z"
             }
           ]
         }
@@ -1387,7 +1387,7 @@
           "protocolVersion": "0.1.1-alpha",
           "generatedAt": "2026-12-02T18:10:00.120Z",
           "staleAfterSec": 86400,
-          "frequentCooldownSec": 60,
+          "frequentCooldownSec": 10,
           "clockSkewToleranceSec": 300,
           "passes": [
             {
@@ -1424,7 +1424,7 @@
     },
     {
       "name": "prune-exit-uses-long-cooldown",
-      "description": "With a cooldown above 120 s the exit uses stay that long.",
+      "description": "With a cooldown above 30 s the exit uses stay that long.",
       "requires": "exits",
       "pullStartedAt": "2026-12-02T18:10:00Z",
       "now": "2026-12-02T18:10:00.300Z",

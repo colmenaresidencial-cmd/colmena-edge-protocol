@@ -701,119 +701,9 @@
       }
     },
     {
-      "name": "double-read",
-      "description": "The same exit read again within 10 seconds.",
-      "now": "2026-12-02T18:45:09.999Z",
-      "givenOverrides": {
-        "guestPassCache": {
-          "passUses": [
-            {
-              "useId": "u1",
-              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
-              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
-              "direction": "EXIT",
-              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "occurredAt": "2026-12-02T18:45:00Z",
-              "relayFired": true,
-              "openedAt": "2026-12-02T18:45:00Z",
-              "uploadedAt": null
-            }
-          ]
-        }
-      },
-      "presentation": {
-        "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-        "method": "GUEST_QR",
-        "qrPayload": "K7Q49MZD3XWPT2HN"
-      },
-      "expected": {
-        "decision": "DENY",
-        "reason": "ANTI_PASSBACK",
-        "events": [
-          {
-            "eventType": "ACCESS_RESULT",
-            "matchMode": "structural",
-            "payload": {
-              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
-              "method": "GUEST_QR",
-              "granted": false,
-              "decisionSource": "EDGE_LOCAL",
-              "reason": "ANTI_PASSBACK",
-              "relayFired": false,
-              "openedAt": null,
-              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
-              "direction": "EXIT"
-            }
-          }
-        ],
-        "sideEffects": {
-          "passUseInserted": false,
-          "passUseRelayFired": null,
-          "localOpenDispatched": false,
-          "unknownCodeCountDelta": 0
-        }
-      }
-    },
-    {
-      "name": "double-read-open-in-flight",
-      "description": "relayFired null: the first exit is still opening.",
-      "now": "2026-12-02T18:45:01Z",
-      "givenOverrides": {
-        "guestPassCache": {
-          "passUses": [
-            {
-              "useId": "u1",
-              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
-              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
-              "direction": "EXIT",
-              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "occurredAt": "2026-12-02T18:45:00Z",
-              "relayFired": null,
-              "openedAt": null,
-              "uploadedAt": null
-            }
-          ]
-        }
-      },
-      "presentation": {
-        "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-        "method": "GUEST_QR",
-        "qrPayload": "K7Q49MZD3XWPT2HN"
-      },
-      "expected": {
-        "decision": "DENY",
-        "reason": "ANTI_PASSBACK",
-        "events": [
-          {
-            "eventType": "ACCESS_RESULT",
-            "matchMode": "structural",
-            "payload": {
-              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
-              "method": "GUEST_QR",
-              "granted": false,
-              "decisionSource": "EDGE_LOCAL",
-              "reason": "ANTI_PASSBACK",
-              "relayFired": false,
-              "openedAt": null,
-              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
-              "direction": "EXIT"
-            }
-          }
-        ],
-        "sideEffects": {
-          "passUseInserted": false,
-          "passUseRelayFired": null,
-          "localOpenDispatched": false,
-          "unknownCodeCountDelta": 0
-        }
-      }
-    },
-    {
-      "name": "retry-from-ten-seconds",
-      "description": "At exactly 10 seconds the gate opens again: it closed before the car moved.",
-      "now": "2026-12-02T18:45:10Z",
+      "name": "retry-at-once",
+      "description": "The same exit again a moment later: the gate opens again. A bridge has no double-read rule here; the reader plugin reports a code held in front of the scanner once (plugin-sdk.md §2.1).",
+      "now": "2026-12-02T18:45:04Z",
       "givenOverrides": {
         "guestPassCache": {
           "passUses": [
@@ -865,9 +755,63 @@
       }
     },
     {
-      "name": "retry-at-the-limit",
-      "description": "120 seconds is still a retry, also when the list already says the guest left and with a stale cache.",
-      "now": "2026-12-02T18:47:00Z",
+      "name": "retry-open-in-flight",
+      "description": "relayFired null (the first exit is still opening, or its outcome was lost): it counts as an exit, and the retry opens.",
+      "now": "2026-12-02T18:45:01Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:45:00Z",
+              "relayFired": null,
+              "openedAt": null,
+              "uploadedAt": null
+            }
+          ]
+        }
+      },
+      "presentation": {
+        "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+        "method": "GUEST_QR",
+        "qrPayload": "K7Q49MZD3XWPT2HN"
+      },
+      "expected": {
+        "decision": "GRANT",
+        "reason": "OK",
+        "events": [
+          {
+            "eventType": "ACCESS_RESULT",
+            "matchMode": "structural",
+            "payload": {
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "credentialId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "method": "GUEST_QR",
+              "granted": true,
+              "decisionSource": "EDGE_LOCAL",
+              "reason": "OK",
+              "relayFired": true,
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "direction": "EXIT"
+            }
+          }
+        ],
+        "sideEffects": {
+          "passUseInserted": true,
+          "passUseRelayFired": true,
+          "localOpenDispatched": true,
+          "unknownCodeCountDelta": 0
+        }
+      }
+    },
+    {
+      "name": "retry-before-the-limit",
+      "description": "Less than 30 seconds is still a retry, also when the list already says the guest left and with a stale cache.",
+      "now": "2026-12-02T18:45:29.999Z",
       "givenOverrides": {
         "guestPassCache": {
           "syncedAt": "2026-11-02T18:00:00Z",
@@ -922,8 +866,8 @@
     },
     {
       "name": "already-used-unacknowledged",
-      "description": "Past the retry window with the exit not acknowledged: exits still lists the guest, and is not to be believed.",
-      "now": "2026-12-02T18:47:00.001Z",
+      "description": "At exactly 30 seconds the retry window is over. The exit is not acknowledged: exits still lists the guest, and is not to be believed.",
+      "now": "2026-12-02T18:45:30Z",
       "givenOverrides": {
         "guestPassCache": {
           "passUses": [
@@ -1246,7 +1190,7 @@
     },
     {
       "name": "stale-wins-over-already-used",
-      "description": "Rule 5 before rule 6.",
+      "description": "Rule 4 before rule 5.",
       "now": "2026-12-04T18:00:00Z",
       "givenOverrides": {
         "guestPassCache": {
@@ -1423,7 +1367,7 @@
     {
       "name": "failed-retry-keeps-the-first-exit",
       "description": "The first exit opened and the retry did not: the window runs from the first one.",
-      "now": "2026-12-02T18:47:01Z",
+      "now": "2026-12-02T18:45:31Z",
       "givenOverrides": {
         "guestPassCache": {
           "passUses": [
@@ -1444,7 +1388,7 @@
               "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
               "direction": "EXIT",
               "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
-              "occurredAt": "2026-12-02T18:46:30Z",
+              "occurredAt": "2026-12-02T18:45:20Z",
               "relayFired": false,
               "openedAt": null,
               "uploadedAt": null
@@ -1488,7 +1432,7 @@
     },
     {
       "name": "reentry-then-exit",
-      "description": "A FREQUENT guest left, came back in and leaves again within 10 seconds of the first exit: the later entry lifts rules 2 and 6.",
+      "description": "A FREQUENT guest left, came back in and leaves again seconds later, with a list that does not know: the later entry is enough.",
       "now": "2026-12-02T18:45:08Z",
       "givenOverrides": {
         "guestPassCache": {
@@ -1689,7 +1633,7 @@
     },
     {
       "name": "exit-in-the-future",
-      "description": "The clock moved back after the exit: rules 2 and 3 do not apply to an exit dated later than now.",
+      "description": "The clock moved back after the exit: rule 2 does not apply to an exit dated later than now.",
       "now": "2026-12-02T18:44:59Z",
       "givenOverrides": {
         "guestPassCache": {
