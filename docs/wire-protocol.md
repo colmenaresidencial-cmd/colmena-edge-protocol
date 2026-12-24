@@ -297,6 +297,12 @@ object. It is absent when no reader is linked.
 It does not change `status` and causes no extra heartbeat. It never says a
 count, a lane or a plate.
 
+**Software (additive).** A bridge that implements
+[`software-update.md`](software-update.md) adds `software`: which program runs,
+whether it can be updated remotely (`updater`) and how the last order goes
+(`update`). Full semantics in
+[`software-update.md` §8](software-update.md#8-the-report-software-in-device_health).
+
 ### 2.4 `PAIR_HANDSHAKE`
 
 One-time event sent right after a successful pairing. Establishes the
@@ -543,12 +549,13 @@ key until the row is deleted (it no longer releases it when it dispatches a
 ### 3.8 `IO_CONFIG_SYNC` (I/O controller v1)
 
 A data-less hint, like `GUEST_PASSES_SYNC`. It means **read your snapshot
-again**: the bridge's I/O controller config changed, or its plate reads did
-(§9.1), or its wired readers did ([`wired-readers.md`](wired-readers.md) §1).
-On receipt the bridge re-runs its snapshot reconcile and reads the
-top-level `ioController` member of the signed `GET /v1/edge/snapshot` (the
-config object, or `null` when the bridge has no cloud config; absent on old
-clouds) and the `plateReads` member.
+again**: the bridge's I/O controller config changed, its plate reads did
+(§9.1), its wired readers did ([`wired-readers.md`](wired-readers.md) §1), or
+it has a new or a cancelled update order (§10). On receipt the bridge re-runs
+its snapshot reconcile and reads the top-level `ioController` member of the
+signed `GET /v1/edge/snapshot` (the config object, or `null` when the bridge has
+no cloud config; absent on old clouds) and the `plateReads`, `readers` and
+`softwareUpdate` members.
 
 ```json
 {
@@ -623,7 +630,8 @@ implementations that claim guest-pass support, the resident vectors (§8) to
 those that claim resident credentials; the I/O controller vectors
 (`edge-side/io-controller-config/`) apply to bridges that implement the
 `modbus-tcp` variant; the plate-read vectors (§9) to bridges that forward
-plate reads.
+plate reads; `common/software-release-v1.json` to bridges that accept remote
+updates (§10).
 
 ## 7. Guest passes (0.1.1-alpha)
 
@@ -1547,6 +1555,16 @@ sends a `PLATE_READ`, so nothing opens by plate. That is why `laneGuard` travels
 in every read: the cloud MUST NOT send an order by itself for a read without it.
 An older cloud has no `plateReads` member, which means off. In each environment
 deploy the cloud first, then the bridge.
+
+## 10. Software update (additive)
+
+The cloud can order a bridge to replace its own program with a release the owner
+signed offline. The order is the top-level `softwareUpdate` member of
+`GET /v1/edge/snapshot`
+([`schemas/http/snapshot-software-update.schema.json`](../schemas/http/snapshot-software-update.schema.json)),
+hinted by `IO_CONFIG_SYNC` (§3.8); the report is `software` in `DEVICE_HEALTH`
+(§2.3). There is no new command, event or endpoint. The normative contract is
+[`software-update.md`](software-update.md).
 
 ## Open questions for v0.2
 

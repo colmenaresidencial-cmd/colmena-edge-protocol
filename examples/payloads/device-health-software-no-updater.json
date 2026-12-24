@@ -1,0 +1,22 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "d9e8f7a6-5b4c-4d3e-8f21-0a1b2c3d4e5f",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2027-01-12T17:05:00Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 86512,
+    "pendingBufferedEvents": 0,
+    "software": {
+      "version": "0.1.5+git3.g1a2b3c4",
+      "release": 100500003,
+      "arch": "amd64",
+      "packagedRelease": 100500003,
+      "previousVersion": null,
+      "ncDoorHeld": false,
+      "update": null
+    }
+  }
+}

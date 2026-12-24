@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/release/manifest.schema.json",
+  "title": "Release manifest",
+  "description": "What one signed release is (docs/software-update.md §4). Schema version 1. A member repeated at any depth makes the document invalid. Some rules are not expressible here: `release` is the number of `version` (§2); `compatFrom` and `securityFloor` are not above `release`; no two files share `arch` and no two packages share `name`; `notes` holds printable characters only. Additive members MUST be ignored by readers that do not know them.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "channel",
+    "release",
+    "version",
+    "commit",
+    "variants",
+    "requires",
+    "compatFrom",
+    "securityFloor",
+    "notes",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1,
+      "description": "A reader that sees a higher value refuses the document with UPDATER_TOO_OLD."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["edged", "edge-updater"],
+      "description": "edged: the bridge program, signed by a release key. edge-updater: the replaceable part of the updater, which runs as root, signed by a recovery key."
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["bench", "stable"],
+      "description": "bench is accepted only by a bridge marked by hand, on site, as a test one."
+    },
+    "release": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999999999999999,
+      "description": "Release number (§2). A safe integer in JavaScript."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})$",
+      "description": "Tagged version, X.Y.Z. A build made after a tag cannot be signed."
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Commit it was built from."
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+      },
+      "description": "Hardware variants it was proven on."
+    },
+    "requires": {
+      "type": "object",
+      "description": "The oldest base, installed by hand, that can run it.",
+      "required": ["updaterApi", "unitRevision"],
+      "properties": {
+        "updaterApi": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "description": "Else UPDATER_TOO_OLD."
+        },
+        "unitRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "description": "Revision of the service files. Else UNITS_TOO_OLD."
+        }
+      }
+    },
+    "compatFrom": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999999999999999,
+      "description": "Oldest release that can run on data this one has touched. The packaged and the committed release must be at least this new, else PACKAGED_TOO_OLD. It may be a build made after a tag."
+    },
+    "securityFloor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999999999999999,
+      "description": "Once this release is committed, an ordered return below this number is refused with BELOW_FLOOR. 0: none."
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "For people, in Spanish. Plain text on one line."
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["arch", "size", "sha256", "url"],
+        "properties": {
+          "arch": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+            "description": "Go name of the processor: arm64, amd64."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 134217728,
+            "description": "Exact bytes. Nobody downloads or copies more."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(/[A-Za-z0-9][A-Za-z0-9._~+-]*)+$",
+            "description": "Public address, https only. Read without credentials and without following redirects."
+          }
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "Installers made from the same release, for the installation by hand. The bridge does not use them.",
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+~-]{0,127}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

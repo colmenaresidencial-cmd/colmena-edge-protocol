@@ -80,6 +80,9 @@ docs/
   wired-readers.md       Normative contract of wired readers v1: RFID tags at
                          the vehicle lanes and QR readers over RS-485 or USB,
                          configured by the cloud and decided on the bridge.
+  software-update.md     Normative contract of remote software update v1: the
+                         signed release, the keys and their rotation, the
+                         order in the snapshot and the report in the heartbeat.
 
   offline-semantics.md   What the Edge bridge guarantees when the cloud is
                          unreachable. Critical for access control —
@@ -94,6 +97,8 @@ schemas/
   http/                  JSON Schema for bodies of the bridge pull
                          endpoints (e.g. GET /v1/edge/guest-passes, the
                          snapshot's ioController member).
+  release/               JSON Schema for the signed documents of a software
+                         update (envelope, release manifest, list of keys).
   pairing/               JSON Schema for the pairing claim
                          (POST /v1/edge/claim request and responses).
   edge/                  JSON Schema for bridge-authenticated lifecycle calls
