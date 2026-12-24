@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "How a bridge applies GET /v1/edge/guest-passes responses (wire-protocol.md §7.3–7.4). Each case starts from given.json (with givenOverrides), issues the request at pullStartedAt, receives `response`, and checks the cache afterwards. guestPassCache UNCHANGED means passes, syncedAt, etag and parameters are all as before; pass uses are checked separately by passUsesKept / passUsesPruned (useIds, any order) when present. A pull is successful when it ends in an applied 200 or a 304; only a successful pull prunes. passCodeHashes lists the cached passes' codeHash in any order. A given never holds two ONE_TIME uses with the same codeHash (§7.4). ETag values are opaque; the fixtures use short placeholders.",
+  "description": "How a bridge applies GET /v1/edge/guest-passes responses (wire-protocol.md §7.3–7.4). Each case starts from given.json (with givenOverrides), issues the request at pullStartedAt, receives `response`, and checks the cache afterwards. guestPassCache UNCHANGED means passes, syncedAt, etag and parameters are all as before; pass uses are checked separately by passUsesKept / passUsesPruned (useIds, any order) when present. A pull is successful when it ends in an applied 200 or a 304; only a successful pull prunes. passCodeHashes lists the cached passes' codeHash in any order. A given never holds two ONE_TIME uses with the same codeHash (§7.4). ETag values are opaque; the fixtures use short placeholders. The cases with \"requires\": \"exits\" are for bridges with exit readers: exitCodeHashes lists the codeHash of the cached exits, in any order, and lastPullStartedAt is the start of the last successful pull. A given never holds two ONE_TIME uses of direction ENTRY with the same codeHash; a use without direction is an ENTRY one.",
   "cases": [
     {
       "name": "full-replace",
@@ -835,6 +835,815 @@
         "passUsesPruned": [
           "u1",
           "u2"
+        ]
+      }
+    },
+    {
+      "name": "exits-stored",
+      "description": "exits replaces the cached exits whole. A code may be in both lists (a FREQUENT guest inside), and exits never become passes.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            },
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": [
+            "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ]
+        }
+      }
+    },
+    {
+      "name": "exits-absent-is-empty",
+      "description": "An older cloud sends no exits: none are left.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": []
+        }
+      }
+    },
+    {
+      "name": "exits-null-is-empty",
+      "description": "null is the same as absent.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": null
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": []
+        }
+      }
+    },
+    {
+      "name": "exits-unknown-members-ignored",
+      "description": "Members the bridge does not know are ignored in an exit too.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "plate": "ignored"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": [
+            "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+          ]
+        }
+      }
+    },
+    {
+      "name": "exits-malformed-hash-rejected",
+      "description": "One malformed exit rejects the whole response; passes are not applied either.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+            },
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36F0732FD3CF47324B2F053B030FD670591A14E855C5585CD87C8F5C1E935801"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "exits-missing-guest-rejected",
+      "description": "A missing guestId rejects the whole response.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": [
+            {
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "exits-duplicate-rejected",
+      "description": "A codeHash twice within exits rejects the whole response.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            },
+            {
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "applied": false,
+        "guestPassCache": "UNCHANGED"
+      }
+    },
+    {
+      "name": "304-keeps-exits",
+      "description": "A 304 keeps the exits and is a successful pull, so lastPullStartedAt moves.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "exits": [
+            {
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "headers": {
+          "ETag": "\"e1\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": null
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e1\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde"
+          ],
+          "exitCodeHashes": [
+            "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+          ]
+        }
+      }
+    },
+    {
+      "name": "prune-exit-uses",
+      "description": "Exit uses go when acknowledged before the pull started and older than max(frequentCooldownSec, 120 s): u1. Kept: not acknowledged (u2), acknowledged when the pull had started (u3), 119.7 s old (u4).",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:08:00.300Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:08:00.300Z",
+              "uploadedAt": "2026-12-02T18:08:01Z"
+            },
+            {
+              "useId": "u2",
+              "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15",
+              "guestId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:01:00Z",
+              "uploadedAt": null
+            },
+            {
+              "useId": "u3",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:02:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:02:00Z",
+              "uploadedAt": "2026-12-02T18:10:00Z"
+            },
+            {
+              "useId": "u4",
+              "codeHash": "b48ccad1a24b8781e6ff559c87dd76d7f7a2736576e86fcdf7d56151b826bcde",
+              "guestId": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:08:00.600Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:08:00.600Z",
+              "uploadedAt": "2026-12-02T18:08:01Z"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": []
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": []
+        },
+        "passUsesKept": [
+          "u2",
+          "u3",
+          "u4"
+        ],
+        "passUsesPruned": [
+          "u1"
+        ]
+      }
+    },
+    {
+      "name": "prune-exit-uses-long-cooldown",
+      "description": "With a cooldown above 120 s the exit uses stay that long.",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:06:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:06:00Z",
+              "uploadedAt": "2026-12-02T18:06:01Z"
+            },
+            {
+              "useId": "u2",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:04:59Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:04:59Z",
+              "uploadedAt": "2026-12-02T18:05:00Z"
+            }
+          ],
+          "frequentCooldownSec": 300
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 304,
+        "headers": {
+          "ETag": "\"e1\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": null
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e1\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z"
+        },
+        "passUsesKept": [
+          "u1"
+        ],
+        "passUsesPruned": [
+          "u2"
+        ]
+      }
+    },
+    {
+      "name": "prune-exit-keeps-the-order",
+      "description": "The entry before the exit is not acknowledged and stays, so the exit stays too (u1, u2): alone, the entry would read as still inside. An exit older than the entry is free to go (u3), and so is one whose earlier entry goes in the same pull (u5, u6) or did not open (u7, u8).",
+      "requires": "exits",
+      "pullStartedAt": "2026-12-02T18:10:00Z",
+      "now": "2026-12-02T18:10:00.300Z",
+      "givenOverrides": {
+        "guestPassCache": {
+          "passUses": [
+            {
+              "useId": "u1",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "ENTRY",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:01:00Z",
+              "uploadedAt": null
+            },
+            {
+              "useId": "u2",
+              "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+              "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:02:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:02:00Z",
+              "uploadedAt": "2026-12-02T18:02:01Z"
+            },
+            {
+              "useId": "u3",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:01:00Z",
+              "uploadedAt": "2026-12-02T18:01:01Z"
+            },
+            {
+              "useId": "u4",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "direction": "ENTRY",
+              "kind": "FREQUENT",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:02:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:02:00Z",
+              "uploadedAt": null
+            },
+            {
+              "useId": "u5",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "direction": "ENTRY",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:01:00Z",
+              "uploadedAt": "2026-12-02T18:01:01Z"
+            },
+            {
+              "useId": "u6",
+              "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+              "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:02:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:02:00Z",
+              "uploadedAt": "2026-12-02T18:02:01Z"
+            },
+            {
+              "useId": "u7",
+              "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15",
+              "guestId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a",
+              "direction": "ENTRY",
+              "kind": "ONE_TIME",
+              "accessPointId": "5f2b1c9e-aa3d-4f0e-9ab1-7c2e1a4b5d8f",
+              "occurredAt": "2026-12-02T18:01:00Z",
+              "relayFired": false,
+              "openedAt": null,
+              "uploadedAt": null
+            },
+            {
+              "useId": "u8",
+              "codeHash": "c484acc89909016b89ed5725983f4c8adfa40548de6d409df874078eb25e8d15",
+              "guestId": "d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f7a",
+              "direction": "EXIT",
+              "accessPointId": "a1d4c7e2-3b6f-4e8a-9c5d-2f7b8e1a6c40",
+              "occurredAt": "2026-12-02T18:02:00Z",
+              "relayFired": true,
+              "openedAt": "2026-12-02T18:02:00Z",
+              "uploadedAt": "2026-12-02T18:02:01Z"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/edge/guest-passes",
+        "headers": {
+          "If-None-Match": "\"e1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e2\"",
+          "X-Colmena-Generated-At": "2026-12-02T18:10:00.120Z"
+        },
+        "body": {
+          "protocolVersion": "0.1.1-alpha",
+          "generatedAt": "2026-12-02T18:10:00.120Z",
+          "staleAfterSec": 86400,
+          "frequentCooldownSec": 60,
+          "clockSkewToleranceSec": 300,
+          "passes": [
+            {
+              "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+              "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+              "kind": "FREQUENT",
+              "validFrom": null,
+              "validUntil": "2028-12-01T18:00:00Z"
+            }
+          ],
+          "exits": []
+        }
+      },
+      "expected": {
+        "applied": true,
+        "guestPassCache": {
+          "syncedAt": "2026-12-02T18:10:00.120Z",
+          "etag": "\"e2\"",
+          "lastPullStartedAt": "2026-12-02T18:10:00Z",
+          "passCodeHashes": [
+            "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          ],
+          "exitCodeHashes": []
+        },
+        "passUsesKept": [
+          "u1",
+          "u2",
+          "u4",
+          "u7"
+        ],
+        "passUsesPruned": [
+          "u3",
+          "u5",
+          "u6",
+          "u8"
         ]
       }
     }

@@ -1,6 +1,6 @@
 {
   "protocolVersion": "0.1.1-alpha",
-  "description": "ETag and canonical order of GET /v1/edge/guest-passes (wire-protocol.md §7.3). listA and listB are the bodies the cloud would build from two reads, with passes in the order the reads returned them. sameEtag says whether the two ETags MUST be equal. servedOrder, when present, is the codeHash order in which listA MUST be served. The ETag algorithm itself is not pinned.",
+  "description": "ETag and canonical order of GET /v1/edge/guest-passes (wire-protocol.md §7.3). listA and listB are the bodies the cloud would build from two reads, with passes in the order the reads returned them. sameEtag says whether the two ETags MUST be equal. servedOrder, when present, is the codeHash order in which listA MUST be served. The ETag algorithm itself is not pinned. servedExitsOrder is the same for exits. A list without exits is one whose exits are empty.",
   "cases": [
     {
       "name": "same-content-different-read-order",
@@ -395,6 +395,292 @@
             "kind": "ONE_TIME",
             "validFrom": "2026-12-05T15:00:00Z",
             "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ]
+      },
+      "expected": {
+        "sameEtag": false
+      }
+    },
+    {
+      "name": "exits-different-read-order",
+      "description": "exits is served in codeHash order as well, so the order it was read in does not change the ETag.",
+      "listA": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": [
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          },
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+          }
+        ]
+      },
+      "listB": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          }
+        ]
+      },
+      "expected": {
+        "sameEtag": true,
+        "servedExitsOrder": [
+          "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+          "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+        ]
+      }
+    },
+    {
+      "name": "guest-inside-changes-etag",
+      "description": "Someone came in, by any path: exits changed although passes did not (a FREQUENT guest keeps their pass).",
+      "listA": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": []
+      },
+      "listB": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": [
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          }
+        ]
+      },
+      "expected": {
+        "sameEtag": false
+      }
+    },
+    {
+      "name": "guest-left-changes-etag",
+      "description": "Someone left: the next pull is a 200 without them, never a 304.",
+      "listA": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          }
+        ]
+      },
+      "listB": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "3c1f6a2e-8d4b-4e7a-9b5c-1a2d3e4f5a6b",
+            "codeHash": "36f0732fd3cf47324b2f053b030fd670591a14e855c5585cd87c8f5c1e935801",
+            "kind": "ONE_TIME",
+            "validFrom": null,
+            "validUntil": "2026-12-03T06:00:00Z"
+          },
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          },
+          {
+            "guestId": "b7a4c2d1-5e6f-4a8b-9c0d-1e2f3a4b5c6d",
+            "codeHash": "6048cb202c6fb1c6a389362957a58494539d4b008a6bd182f83b7173e24f0901",
+            "kind": "ONE_TIME",
+            "validFrom": "2026-12-05T15:00:00Z",
+            "validUntil": "2026-12-05T23:59:59Z"
+          }
+        ],
+        "exits": [
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
+          }
+        ]
+      },
+      "expected": {
+        "sameEtag": false
+      }
+    },
+    {
+      "name": "inside-is-not-a-pass",
+      "description": "The same guest in exits instead of in passes is another list.",
+      "listA": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0",
+            "kind": "FREQUENT",
+            "validFrom": null,
+            "validUntil": "2028-12-01T18:00:00Z"
+          }
+        ],
+        "exits": []
+      },
+      "listB": {
+        "protocolVersion": "0.1.1-alpha",
+        "generatedAt": "2026-12-02T18:00:00Z",
+        "staleAfterSec": 86400,
+        "frequentCooldownSec": 60,
+        "clockSkewToleranceSec": 300,
+        "passes": [],
+        "exits": [
+          {
+            "guestId": "6e2d9b1a-4c7f-4a3e-8b2d-9c1e0f3a4b5c",
+            "codeHash": "96fc6b36cbe3e6b1c22d7fb7c1868a11adee5764d1a18e5a5d1e057ac93926f0"
           }
         ]
       },
