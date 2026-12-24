@@ -945,12 +945,17 @@ the event, or the event buffer overflows:
 - Granted `GUEST_QR` / `EDGE_LOCAL` events MUST NOT be dropped by buffer
   backpressure (offline-semantics.md §4); the bridge drops other events
   first, and if only such events remain the buffer grows past its limit.
+- A bridge with an exit reader sends the grants of one `codeHash` in the order
+  it recorded them: it does not send one while an earlier one is not
+  acknowledged. The cloud places each report after the ones it has, so an
+  exit that overtook its entry could leave a guest who is gone listed as
+  inside.
 
 Pinned by
 [`conformance/test-vectors/edge-side/guest-pass-outbox/`](../conformance/test-vectors/edge-side/guest-pass-outbox/cases.json).
 
 **Wipe.** Decommissioning (`WIPE`, and every other wipe path, §3.7) deletes
-the passes, the pass uses and the sync state.
+the passes, the exits, the pass uses and the sync state.
 
 Apply rules are pinned by
 [`conformance/test-vectors/edge-side/guest-passes-pull/`](../conformance/test-vectors/edge-side/guest-passes-pull/cases.json).
