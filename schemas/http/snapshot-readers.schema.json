@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/http/snapshot-readers.schema.json",
+  "title": "GET /v1/edge/snapshot — readers member",
+  "description": "Value of the top-level `readers` member of the signed snapshot response (docs/wired-readers.md §1). null: never configured, the bridge runs its local readers. Absent: old cloud. Additive.",
+  "oneOf": [
+    {
+      "type": "null"
+    },
+    {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "revision",
+        "items"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "accessPointId",
+              "direction",
+              "gate",
+              "decoder",
+              "transport"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "accessPointId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "direction": {
+                "enum": [
+                  "ENTRY",
+                  "EXIT"
+                ]
+              },
+              "gate": {
+                "enum": [
+                  "BARRIER",
+                  "DOOR"
+                ]
+              },
+              "decoder": {
+                "type": "string",
+                "description": "wiegand, accesspro, textline or hid. Open: a bridge reports one it does not know as UNKNOWN_DECODER and runs the rest."
+              },
+              "transport": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "host",
+                      "port"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "tcp"
+                      },
+                      "host": {
+                        "type": "string",
+                        "format": "ipv4"
+                      },
+                      "port": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 65535
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "device"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "usb"
+                      },
+                      "device": {
+                        "enum": [
+                          "ENTRY",
+                          "EXIT"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "expect": {
+                "enum": [
+                  "WG26",
+                  "WG34",
+                  "EPC96",
+                  null
+                ]
+              },
+              "readTwice": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "default": true
+              },
+              "carInput": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 8
+              },
+              "carInputNormallyClosed": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "default": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

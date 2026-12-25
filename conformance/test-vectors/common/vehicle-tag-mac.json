@@ -1,0 +1,28 @@
+{
+  "description": "tagMac = HMAC-SHA256(tagKey, format || 0x0A || value), docs/wired-readers.md §2",
+  "tagKey": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "cases": [
+    {
+      "format": "WG26",
+      "value": "7bb26e",
+      "note": "card 123,45678",
+      "tagMac": "b7c9ff7f4629f2b08d8d92a996f2952fc943c8f3782864f70ec8b2769578b48e"
+    },
+    {
+      "format": "WG26",
+      "value": "000001",
+      "tagMac": "b67ce6abb6c51a50d772312615f4a29353986b81cbfa2ea6a2aebc58188c1331"
+    },
+    {
+      "format": "WG34",
+      "value": "007bb26e",
+      "note": "another format of a similar number gives another mac",
+      "tagMac": "476cfbbca17c5e9b2fe1fb1321d2006daf3fda281c2b79298e8c86fbd8f0078c"
+    },
+    {
+      "format": "EPC96",
+      "value": "111122223333444455556666",
+      "tagMac": "87d37f2aeee8f33205baa327f11ab567e019c18492bb1de996592ef801714995"
+    }
+  ]
+}

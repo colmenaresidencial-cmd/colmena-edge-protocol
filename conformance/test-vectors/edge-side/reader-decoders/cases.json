@@ -1,0 +1,255 @@
+{
+  "description": "docs/wired-readers.md §6. feed: hex chunks with the milliseconds since the previous one; reads: what comes out, in order. After the last chunk the line stays silent.",
+  "cases": [
+    {
+      "name": "WG26 whole",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ]
+      ],
+      "reads": [
+        [
+          "WG26",
+          "7bb26e"
+        ]
+      ]
+    },
+    {
+      "name": "WG26 split inside the silence limit",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "7b"
+        ],
+        [
+          10,
+          "b26e"
+        ]
+      ],
+      "reads": [
+        [
+          "WG26",
+          "7bb26e"
+        ]
+      ]
+    },
+    {
+      "name": "WG34",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "007bb26e"
+        ]
+      ],
+      "reads": [
+        [
+          "WG34",
+          "007bb26e"
+        ]
+      ]
+    },
+    {
+      "name": "two cards glued are dropped whole",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "7bb26e7bb26e"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "two cards 200 ms apart",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ],
+        [
+          200,
+          "7bb26f"
+        ]
+      ],
+      "reads": [
+        [
+          "WG26",
+          "7bb26e"
+        ],
+        [
+          "WG26",
+          "7bb26f"
+        ]
+      ]
+    },
+    {
+      "name": "readTwice: one read is not enough",
+      "decoder": "wiegand",
+      "readTwice": true,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "readTwice: equal within 1.5 s",
+      "decoder": "wiegand",
+      "readTwice": true,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ],
+        [
+          500,
+          "7bb26e"
+        ]
+      ],
+      "reads": [
+        [
+          "WG26",
+          "7bb26e"
+        ]
+      ]
+    },
+    {
+      "name": "readTwice: too far apart",
+      "decoder": "wiegand",
+      "readTwice": true,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ],
+        [
+          2000,
+          "7bb26e"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "readTwice: different",
+      "decoder": "wiegand",
+      "readTwice": true,
+      "feed": [
+        [
+          0,
+          "7bb26e"
+        ],
+        [
+          500,
+          "7bb26f"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "expect refuses the other format",
+      "decoder": "wiegand",
+      "expect": "WG26",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "007bb26e"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "noise",
+      "decoder": "wiegand",
+      "readTwice": false,
+      "feed": [
+        [
+          0,
+          "000000"
+        ],
+        [
+          200,
+          "ffffff"
+        ],
+        [
+          200,
+          "01"
+        ]
+      ],
+      "reads": []
+    },
+    {
+      "name": "text line",
+      "decoder": "textline",
+      "feed": [
+        [
+          0,
+          "4142"
+        ],
+        [
+          20,
+          "430d0a"
+        ]
+      ],
+      "reads": [
+        [
+          "QR",
+          "414243"
+        ]
+      ]
+    },
+    {
+      "name": "two text lines at once",
+      "decoder": "textline",
+      "feed": [
+        [
+          0,
+          "41420d43440d"
+        ]
+      ],
+      "reads": [
+        [
+          "QR",
+          "4142"
+        ],
+        [
+          "QR",
+          "4344"
+        ]
+      ]
+    },
+    {
+      "name": "text cut for more than 1 s",
+      "decoder": "textline",
+      "feed": [
+        [
+          0,
+          "4142"
+        ],
+        [
+          1500,
+          "43440d"
+        ]
+      ],
+      "reads": [
+        [
+          "QR",
+          "4344"
+        ]
+      ]
+    }
+  ]
+}

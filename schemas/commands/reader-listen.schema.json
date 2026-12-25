@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/reader-listen.schema.json",
+  "title": "READER_LISTEN command",
+  "description": "Listen to one wired reader until the command's expiresAt (docs/wired-readers.md §4).",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "commandId",
+    "commandType",
+    "issuedAt",
+    "expiresAt",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A UUIDv4 from the cloud, echoed as lastRelayTest.commandId. Opaque to the bridge."
+    },
+    "commandType": {
+      "type": "string",
+      "const": "READER_LISTEN"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "issuedAt + 10 s. A test click that arrives late is dropped, never fired."
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "listenId",
+        "readerId",
+        "purpose"
+      ],
+      "properties": {
+        "listenId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "readerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "purpose": {
+          "enum": [
+            "TEST",
+            "ENROLL"
+          ]
+        }
+      }
+    }
+  }
+}

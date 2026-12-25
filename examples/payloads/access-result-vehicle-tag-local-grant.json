@@ -1,0 +1,18 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "5d0b7a52-0f0d-4d0c-9a77-7d9c4b1f2e20",
+  "eventType": "ACCESS_RESULT",
+  "edgeBridgeId": "7e4c2f90-1c86-4a4e-8d3b-2f1a9a6b5c30",
+  "occurredAt": "2026-12-24T18:00:12.000Z",
+  "payload": {
+    "accessPointId": "0b8f2d3e-6d0a-4a53-9b9a-2f5a4a1f0001",
+    "credentialId": "c7a4f1d2-5a0b-4f2e-8f2f-0d9c1e2b3a40",
+    "method": "RFID_CARD",
+    "granted": true,
+    "decisionSource": "EDGE_LOCAL",
+    "reason": "OK",
+    "relayFired": true,
+    "openedAt": "2026-12-24T18:00:12.050Z",
+    "direction": "ENTRY"
+  }
+}

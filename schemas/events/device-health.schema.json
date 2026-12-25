@@ -4,7 +4,14 @@
   "title": "DEVICE_HEALTH event",
   "description": "Periodic bridge health report (wire-protocol.md §2.3). Describes the compact payload the reference implementation sends plus the guest-pass freshness fields added in 0.1.1-alpha, the I/O controller v1 members (variant, supportedVariants, ioController; io-controller-modbus.md §5) and the state of the site's plate reader (plateReader; wire-protocol.md §2.3). Every payload member is optional and receivers MUST ignore members they do not know, so the richer form sketched in §2.3 stays valid.",
   "type": "object",
-  "required": ["protocolVersion", "eventId", "eventType", "edgeBridgeId", "occurredAt", "payload"],
+  "required": [
+    "protocolVersion",
+    "eventId",
+    "eventType",
+    "edgeBridgeId",
+    "occurredAt",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "protocolVersion": {
@@ -33,7 +40,11 @@
       "properties": {
         "status": {
           "type": "string",
-          "enum": ["ONLINE", "DEGRADED", "OFFLINE"]
+          "enum": [
+            "ONLINE",
+            "DEGRADED",
+            "OFFLINE"
+          ]
         },
         "protocolVersion": {
           "type": "string"
@@ -48,11 +59,17 @@
           "description": "Events waiting in the local buffer. -1 means unknown."
         },
         "localIp": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 64
         },
         "guestPassesSyncedAt": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time",
           "description": "Added in 0.1.1-alpha. The syncedAt of the guest-pass cache (the generatedAt of the last applied list, or later when a 304 refreshed it). Null: never synced. Absent: the bridge does not implement guest-pass sync."
         },
@@ -79,7 +96,9 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/variant" },
+          "items": {
+            "$ref": "#/$defs/variant"
+          },
           "description": "I/O controller v1 (§2.3), additive. Variants this host can run, computed once at startup from the bootstrap variant: revpi-connect4 → [revpi-connect4]; cm4-gpio → [cm4-gpio, modbus-tcp]; modbus-tcp → [modbus-tcp]. A virtual bridge reports its resolved variant only. The cloud refuses to save an I/O config for a bridge that never reported it (409 BRIDGE_FIRMWARE_TOO_OLD)."
         },
         "ioController": {
@@ -87,30 +106,174 @@
         },
         "plateReader": {
           "$ref": "#/$defs/plateReaderHealth"
+        },
+        "readers": {
+          "type": "object",
+          "description": "Wired readers (docs/wired-readers.md §5), additive. Absent: none, or a bridge that does not know them.",
+          "required": [
+            "configSource",
+            "appliedRevision",
+            "rejectedRevision",
+            "rejectedCode",
+            "items"
+          ],
+          "properties": {
+            "configSource": {
+              "enum": [
+                "CLOUD",
+                "LOCAL"
+              ]
+            },
+            "appliedRevision": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "rejectedRevision": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "rejectedCode": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 64
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "state"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "state": {
+                    "enum": [
+                      "CONNECTED",
+                      "NO_ANSWER",
+                      "DISCONNECTED",
+                      "MISCONFIGURED"
+                    ]
+                  },
+                  "lastContactAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Last time the reader or its channel gave a sign of life."
+                  },
+                  "lastReadAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Last valid read."
+                  },
+                  "reads": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "badFrames": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unknown": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "reconnects": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "errorCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "dependentRequired": {
-        "ioController": ["variant", "supportedVariants"]
+        "ioController": [
+          "variant",
+          "supportedVariants"
+        ]
       },
       "allOf": [
         {
           "description": "The module members of ioController are only meaningful on modbus-tcp: they are omitted on every other variant.",
           "if": {
-            "required": ["variant"],
-            "properties": { "variant": { "not": { "const": "modbus-tcp" } } }
+            "required": [
+              "variant"
+            ],
+            "properties": {
+              "variant": {
+                "not": {
+                  "const": "modbus-tcp"
+                }
+              }
+            }
           },
           "then": {
             "properties": {
               "ioController": {
                 "not": {
                   "anyOf": [
-                    { "required": ["profile"] },
-                    { "required": ["relays"] },
-                    { "required": ["inputs"] },
-                    { "required": ["connected"] },
-                    { "required": ["lastGoodReadAt"] },
-                    { "required": ["firmware"] },
-                    { "required": ["lastErrorCode"] }
+                    {
+                      "required": [
+                        "profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "relays"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "inputs"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "connected"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "lastGoodReadAt"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "firmware"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "lastErrorCode"
+                      ]
+                    }
                   ]
                 }
               }
@@ -120,13 +283,28 @@
         {
           "description": "On modbus-tcp the bridge always reports which profile it runs and whether the module is connected and ready.",
           "if": {
-            "required": ["variant"],
-            "properties": { "variant": { "const": "modbus-tcp" } }
+            "required": [
+              "variant"
+            ],
+            "properties": {
+              "variant": {
+                "const": "modbus-tcp"
+              }
+            }
           },
           "then": {
-            "required": ["ioController"],
+            "required": [
+              "ioController"
+            ],
             "properties": {
-              "ioController": { "required": ["profile", "connected", "lastGoodReadAt", "lastErrorCode"] }
+              "ioController": {
+                "required": [
+                  "profile",
+                  "connected",
+                  "lastGoodReadAt",
+                  "lastErrorCode"
+                ]
+              }
             }
           }
         }
@@ -136,7 +314,11 @@
   "$defs": {
     "variant": {
       "type": "string",
-      "enum": ["revpi-connect4", "cm4-gpio", "modbus-tcp"]
+      "enum": [
+        "revpi-connect4",
+        "cm4-gpio",
+        "modbus-tcp"
+      ]
     },
     "ioErrorCode": {
       "type": "string",
@@ -146,19 +328,29 @@
     "plateReaderHealth": {
       "type": "object",
       "description": "Additive after 0.1.1-alpha. State of the link with the site's plate reader (wire-protocol.md §2.3). Absent when no reader is linked to this bridge. It does not change `status`, causes no extra heartbeat, and never says a count, a lane or a plate.",
-      "required": ["connected", "lastContactAt", "errorCode"],
+      "required": [
+        "connected",
+        "lastContactAt",
+        "errorCode"
+      ],
       "properties": {
         "connected": {
           "type": "boolean",
           "description": "The last request to the reader was answered and authenticated."
         },
         "lastContactAt": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time",
           "description": "Last time that happened; null if never since start."
         },
         "errorCode": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
           "description": "The first that applies: READER_LINK_INVALID, READER_ADDRESS_REFUSED (the link file cannot be used); READER_CERT_MISMATCH, READER_UNAUTHORIZED (pair again); READER_UNREACHABLE, READER_PROTOCOL (cable, power or version); READER_OFF (it answers, but it is switched off); BRIDGE_CLOCK (the bridge does not trust its own clock); READER_CLOCK (the reader says its clock is not good). null when none does. Receivers MUST tolerate codes they do not know."
         }
@@ -167,25 +359,42 @@
     "ioControllerHealth": {
       "type": "object",
       "description": "I/O controller v1 (io-controller-modbus.md §5), additive. Sent on every variant by an edged that implements the contract. A bridge sends an extra DEVICE_HEALTH at once (at most one extra per 5 s) when `connected` changes, when a cloud config is applied or rejected, and after a RELAY_TEST completes. Module health does not change the bridge `status` in v1.",
-      "required": ["configSource", "appliedRevision", "rejectedRevision", "rejectedCode"],
+      "required": [
+        "configSource",
+        "appliedRevision",
+        "rejectedRevision",
+        "rejectedCode"
+      ],
       "properties": {
         "configSource": {
           "type": "string",
-          "enum": ["CLOUD", "LOCAL"],
+          "enum": [
+            "CLOUD",
+            "LOCAL"
+          ],
           "description": "CLOUD: running from the persisted cloud file (io-controller.json). LOCAL: running the bootstrap plan (hardware.env / autodetect / default)."
         },
         "appliedRevision": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1,
           "description": "Revision of the cloud config running now; null when configSource is LOCAL."
         },
         "rejectedRevision": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1,
           "description": "Revision of the last cloud config refused since start (§4.3); null when none, or when the refused config had no readable revision (CORRUPT_LOCAL_CONFIG)."
         },
         "rejectedCode": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
             "UNSUPPORTED_SCHEMA",
             "VARIANT_NOT_SUPPORTED",
@@ -227,7 +436,10 @@
           "description": "modbus-tcp only. TCP up AND module ready (every used relay in control mode Normal)."
         },
         "lastGoodReadAt": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time",
           "description": "modbus-tcp only. Last successful Modbus response of any kind; null if none since start."
         },
@@ -239,14 +451,24 @@
         "lastErrorCode": {
           "description": "modbus-tcp only. Last module error since the last good read; null when healthy.",
           "oneOf": [
-            { "type": "null" },
-            { "$ref": "#/$defs/ioErrorCode" }
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ioErrorCode"
+            }
           ]
         },
         "lastRelayTest": {
           "type": "object",
           "description": "Outcome of the last RELAY_TEST (§7.4); omitted when none since start.",
-          "required": ["commandId", "slot", "fired", "errorCode", "at"],
+          "required": [
+            "commandId",
+            "slot",
+            "fired",
+            "errorCode",
+            "at"
+          ],
           "properties": {
             "commandId": {
               "type": "string",
@@ -264,8 +486,12 @@
             },
             "errorCode": {
               "oneOf": [
-                { "type": "null" },
-                { "$ref": "#/$defs/ioErrorCode" }
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/ioErrorCode"
+                }
               ],
               "description": "Null when fired; else why not (UNSUPPORTED_ON_VARIANT on any variant other than modbus-tcp)."
             },
@@ -276,23 +502,80 @@
           },
           "allOf": [
             {
-              "if": { "properties": { "fired": { "const": true } }, "required": ["fired"] },
-              "then": { "properties": { "errorCode": { "type": "null" } } },
-              "else": { "properties": { "errorCode": { "type": "string" } } }
+              "if": {
+                "properties": {
+                  "fired": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "fired"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "errorCode": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           ]
         }
       },
       "allOf": [
         {
-          "if": { "properties": { "configSource": { "const": "LOCAL" } }, "required": ["configSource"] },
-          "then": { "properties": { "appliedRevision": { "type": "null" } } },
-          "else": { "properties": { "appliedRevision": { "type": "integer" } } }
+          "if": {
+            "properties": {
+              "configSource": {
+                "const": "LOCAL"
+              }
+            },
+            "required": [
+              "configSource"
+            ]
+          },
+          "then": {
+            "properties": {
+              "appliedRevision": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "appliedRevision": {
+                "type": "integer"
+              }
+            }
+          }
         },
         {
           "description": "rejectedRevision without a rejectedCode is meaningless.",
-          "if": { "properties": { "rejectedRevision": { "type": "integer" } }, "required": ["rejectedRevision"] },
-          "then": { "properties": { "rejectedCode": { "type": "string" } } }
+          "if": {
+            "properties": {
+              "rejectedRevision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "rejectedRevision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "rejectedCode": {
+                "type": "string"
+              }
+            }
+          }
         }
       ]
     }

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "revision": 3,
+  "items": [
+    {
+      "id": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b11",
+      "accessPointId": "0b8f2d3e-6d0a-4a53-9b9a-2f5a4a1f0001",
+      "direction": "ENTRY",
+      "gate": "BARRIER",
+      "decoder": "wiegand",
+      "transport": {
+        "kind": "tcp",
+        "host": "192.168.50.3",
+        "port": 4196
+      },
+      "expect": "WG26",
+      "readTwice": true,
+      "carInput": 5,
+      "carInputNormallyClosed": false
+    },
+    {
+      "id": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b12",
+      "accessPointId": "0b8f2d3e-6d0a-4a53-9b9a-2f5a4a1f0002",
+      "direction": "ENTRY",
+      "gate": "BARRIER",
+      "decoder": "textline",
+      "transport": {
+        "kind": "tcp",
+        "host": "192.168.50.4",
+        "port": 4196
+      },
+      "expect": null,
+      "readTwice": null,
+      "carInput": null,
+      "carInputNormallyClosed": null
+    }
+  ]
+}

@@ -544,7 +544,8 @@ key until the row is deleted (it no longer releases it when it dispatches a
 
 A data-less hint, like `GUEST_PASSES_SYNC`. It means **read your snapshot
 again**: the bridge's I/O controller config changed, or its plate reads did
-(§9.1). On receipt the bridge re-runs its snapshot reconcile and reads the
+(§9.1), or its wired readers did ([`wired-readers.md`](wired-readers.md) §1).
+On receipt the bridge re-runs its snapshot reconcile and reads the
 top-level `ioController` member of the signed `GET /v1/edge/snapshot` (the
 config object, or `null` when the bridge has no cloud config; absent on old
 clouds) and the `plateReads` member.
@@ -1367,7 +1368,15 @@ apply. Besides:
 Pinned by
 [`conformance/test-vectors/cloud-side/resident-qr-ingest/`](../conformance/test-vectors/cloud-side/resident-qr-ingest/cases.json).
 
-### 8.6 Compatibility
+### 8.6 Vehicle tags (additive)
+
+A bridge with a tag reader also gets `tagKey`, `lanes` and credentials of kind
+`VEHICLE_TAG` in this list. A tag opens only `lanes`, a resident code only
+`doors`. Format, decision and ingest: [`wired-readers.md`](wired-readers.md) §2
+and §3. An `ACCESS_RESULT` with `method: "RFID_CARD"` and `decisionSource:
+"EDGE_LOCAL"` follows §8.5, with the tag's car in the place of the key's person.
+
+### 8.7 Compatibility
 
 Additive. An older bridge never asks for the list and denies resident codes as
 malformed. An older cloud answers the endpoint `404`: a newer bridge is never

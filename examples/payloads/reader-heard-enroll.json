@@ -1,0 +1,14 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "5d0b7a52-0f0d-4d0c-9a77-7d9c4b1f2e20",
+  "eventType": "READER_HEARD",
+  "edgeBridgeId": "7e4c2f90-1c86-4a4e-8d3b-2f1a9a6b5c30",
+  "occurredAt": "2026-12-24T18:00:12.000Z",
+  "payload": {
+    "listenId": "3c0c8b1a-8d8a-4e7f-9c56-1b6f0b1f9d10",
+    "readerId": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b11",
+    "outcome": "READ",
+    "format": "WG26",
+    "value": "7bb26e"
+  }
+}

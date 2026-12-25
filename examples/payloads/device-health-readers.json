@@ -1,0 +1,54 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2026-12-23T18:04:30Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 86512,
+    "pendingBufferedEvents": 0,
+    "variant": "cm4-gpio",
+    "supportedVariants": [
+      "cm4-gpio",
+      "modbus-tcp"
+    ],
+    "ioController": {
+      "configSource": "LOCAL",
+      "appliedRevision": null,
+      "rejectedRevision": null,
+      "rejectedCode": null
+    },
+    "readers": {
+      "configSource": "CLOUD",
+      "appliedRevision": 3,
+      "rejectedRevision": null,
+      "rejectedCode": null,
+      "items": [
+        {
+          "id": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b11",
+          "state": "CONNECTED",
+          "lastContactAt": "2026-12-24T18:00:12.000Z",
+          "lastReadAt": "2026-12-24T18:00:12.000Z",
+          "reads": 128,
+          "badFrames": 0,
+          "unknown": 3,
+          "reconnects": 1,
+          "errorCode": null
+        },
+        {
+          "id": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b12",
+          "state": "MISCONFIGURED",
+          "lastContactAt": null,
+          "lastReadAt": null,
+          "reads": 0,
+          "badFrames": 0,
+          "unknown": 0,
+          "reconnects": 0,
+          "errorCode": "INVALID_ADDRESS"
+        }
+      ]
+    }
+  }
+}
