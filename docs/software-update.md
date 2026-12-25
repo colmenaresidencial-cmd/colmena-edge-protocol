@@ -254,9 +254,14 @@ is `COMMITTED` to `REVERTED`, with a code that ends in `_LATER`.
 `REVERTED`, `REJECTED` and `FAILED` always carry one. Receivers MUST tolerate codes
 they do not know, and a known one in another phase.
 
+The codes of §6 come in two phases. The bridge program runs checks 2 to 9 of an
+`INSTALL` by itself, to refuse before it downloads, and then the phase is `FAILED`.
+The updater runs every check again, and it alone those of a `REVERT`; from it the
+phase is `REJECTED`.
+
 | Phase | Codes |
 |---|---|
-| `FAILED` | `DOWNLOAD_CORRUPT`, `NO_SPACE`, `WRONG_VARIANT`, `NC_DOOR_HELD`, `APPLY_NOT_STARTED` |
+| `FAILED` | Those of checks 2 to 9 of §6 (`BAD_SIGNATURE`, `KEY_NOT_ALLOWED`, `UNKNOWN_KIND`, `UPDATER_TOO_OLD`, `BENCH_ONLY`, `UNITS_TOO_OLD`, `WRONG_VARIANT`, `WRONG_ARCH`, `NOT_NEWER`, `PACKAGED_TOO_OLD`), `DOWNLOAD_CORRUPT`, `NO_SPACE`, `NC_DOOR_HELD`, `APPLY_NOT_STARTED` |
 | `REJECTED` | Those of §6, `HASH_MISMATCH`, `NO_SPACE`, `SELF_CHECK_FAILED`, `STAGING_FAILED` |
 | `REVERTED` | `RESTARTED_3_TIMES`, `NOT_STARTED`, `HUNG`, `IDENTITY_LOST`, `LOCAL_FAILED`, `IO_FAILED`, `PLUGIN_FAILED`, `NO_CLOUD`, `TIMEOUT`, `CRASH_LOOP_LATER`, `HUNG_LATER` |
 
@@ -289,7 +294,7 @@ does not know one answers `UNKNOWN_KIND`.
 
 [`conformance/test-vectors/common/software-release-v1.json`](../conformance/test-vectors/common/software-release-v1.json)
 pins §3 to §6: which documents are accepted, the code of each refusal, and the
-rotation of keys. The codes that depend on the machine (check 10 of §6, §8.2 for
-`FAILED` and `REVERTED`) are not in it. The keys in that file and in the examples
+rotation of keys. The codes that depend on the machine (check 10 of §6, and those
+of §8.2 that are not of §6) are not in it. The keys in that file and in the examples
 are for tests: a program that ships MUST NOT believe them, and whoever signs MUST
 refuse a list that names one.
