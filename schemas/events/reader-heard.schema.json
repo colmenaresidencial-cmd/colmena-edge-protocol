@@ -20,8 +20,9 @@
     },
     "eventId": {
       "type": "string",
-      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[0-9]$",
-      "description": "Exactly `<passageId>:<revision>` of the payload, as the reader made it. The cloud treats any other value as a malformed read. Idempotency key, as in every event."
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Idempotency key: a UUIDv4 made by the bridge."
     },
     "eventType": {
       "type": "string",
