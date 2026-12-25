@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/release/trust.schema.json",
+  "title": "List of keys",
+  "description": "The keys a bridge believes (docs/software-update.md §5). It replaces the whole list it had. Signed by a recovery key of the list it replaces, and only if trustVersion is higher. No key appears twice, in one list or in both; together they hold at most 16. Member names follow the rule of §3. The keys of the examples and the vectors MUST NOT be signed into a real list. Additive members MUST be ignored by readers that do not know them.",
+  "type": "object",
+  "required": ["schema", "kind", "trustVersion", "releaseKeys", "recoveryKeys"],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "const": "trust"
+    },
+    "trustVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "The keys compiled into the first program are version 1."
+    },
+    "releaseKeys": {
+      "type": "array",
+      "maxItems": 15,
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "description": "Sign kind edged only. Empty: nothing can be installed until the next list."
+    },
+    "recoveryKeys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "description": "Sign kinds trust and edge-updater only."
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "object",
+      "required": ["id", "publicKey"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$",
+          "description": "First 8 bytes of SHA-256 of the raw public key, lowercase hex. A list where it does not match is invalid."
+        },
+        "publicKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{43}=$",
+          "description": "Standard base64, with padding, of the raw 32-byte Ed25519 key."
+        }
+      }
+    }
+  }
+}

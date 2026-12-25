@@ -124,6 +124,10 @@ First match wins. Times are read from the monotonic clock of the bridge.
 
 - Row 2 holds for a QR reader with a `carInput` too; the rest of a code's
   decision is wire-protocol.md §7.5 and §8.4.
+- A restart of the bridge does not make row 7 forget: a car that opened a lane and is read
+  there again within 20 s of the start is the one that still waits, if its last read
+  before is at most 4 minutes old. Read there later than that, it left and came back, and
+  it may open. A reboot forgets, and so does a bridge without the updater.
 - Rows 7 and 8 count **openings**, not reads. A car that waits for two minutes in
   front of the reader opens once.
 - A grant is a pass use (§7.4): durable before the relay, sent until the cloud

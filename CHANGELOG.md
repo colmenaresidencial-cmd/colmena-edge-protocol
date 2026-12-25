@@ -47,8 +47,25 @@ the bridge without internet. Additive: installed bridges ignore the new `exits`
 member and admit exactly what they admitted before (see
 `docs/wire-protocol.md` §7.5.1).
 
+Remote software update v1: the cloud orders a bridge to replace its own program
+with a release signed with the owner's key; the bridge tries it and goes back by
+itself if it fails. Additive and off by default: old bridges ignore the new
+snapshot member and report no `updater`, so the cloud orders them nothing (see
+`docs/software-update.md`).
+
 ### Added
 
+- `docs/software-update.md`: normative software-update v1 contract. Signed
+  envelope over `colmena-edge-release|v1\n` + the exact document bytes; documents
+  `edged`, `edge-updater` and `trust` (`schemas/release/*.schema.json`); release
+  and recovery keys, rotated as data, one list after another.
+  `GET /v1/edge/snapshot` top-level `softwareUpdate` member (`{trust, target}`
+  or `null`; absent on old clouds), schema
+  `schemas/http/snapshot-software-update.schema.json`, hinted by
+  `IO_CONFIG_SYNC` (§3.8). `DEVICE_HEALTH` optional member `software` (§2.3).
+  Examples `examples/payloads/release-*.json`, `snapshot-software-update-*.json`
+  and `device-health-software-*.json`. Vectors
+  `conformance/test-vectors/common/software-release-v1.json`.
 - Wired readers v1 (`docs/wired-readers.md`): `readers` in the snapshot,
   `DEVICE_HEALTH.readers`, the command `READER_LISTEN` and the event
   `READER_HEARD`; vehicle tags in `GET /v1/edge/resident-credentials`

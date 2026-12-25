@@ -1,0 +1,36 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "eventId": "b1f0a6de-4c2b-4f7e-8a55-0d9c3e6f7a12",
+  "eventType": "DEVICE_HEALTH",
+  "edgeBridgeId": "8a3a2e7c-1bcd-4ab5-9d3f-d10c5c4f00aa",
+  "occurredAt": "2027-01-12T16:20:30Z",
+  "payload": {
+    "status": "ONLINE",
+    "protocolVersion": "0.1.1-alpha",
+    "uptimeSeconds": 86512,
+    "pendingBufferedEvents": 0,
+    "software": {
+      "version": "0.1.5",
+      "release": 100500000,
+      "arch": "arm64",
+      "packagedRelease": 100500000,
+      "previousVersion": null,
+      "ncDoorHeld": false,
+      "updater": {
+        "api": 1,
+        "version": "0.1.5",
+        "unitRevision": 1,
+        "trustVersion": 1,
+        "bench": false
+      },
+      "update": {
+        "orderId": "5f0c3f0e-2b7d-4c1a-9e64-8d3b1a7c2f50",
+        "release": 200000000,
+        "phase": "DOWNLOADING",
+        "progressPct": 40,
+        "waitingSince": null,
+        "code": null
+      }
+    }
+  }
+}

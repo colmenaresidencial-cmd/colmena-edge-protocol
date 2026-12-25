@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/commands/io-config-sync.schema.json",
   "title": "IO_CONFIG_SYNC command",
-  "description": "Cloud → Edge hint: read your snapshot again. Sent when the bridge's I/O controller config changed (io-controller-modbus.md §4.2) and when its plate reads or cameras did (wire-protocol.md §9.1). It carries no config: the bridge re-runs its snapshot reconcile and reads `ioController` and `plateReads` from the signed GET /v1/edge/snapshot. Not acknowledged. Losing a hint is harmless because the bridge also reconciles on every (re)connect. A bridge that does not implement the I/O controller contract drops it like any unknown command. Additive after 0.1.1-alpha.",
+  "description": "Cloud → Edge hint: read your snapshot again. Sent when the bridge's I/O controller config changed (io-controller-modbus.md §4.2), when its plate reads or cameras did (wire-protocol.md §9.1), when its wired readers did (wired-readers.md §1), and when it has a new or a cancelled update order or a list of keys (software-update.md §7). It carries no config: the bridge re-runs its snapshot reconcile and reads `ioController`, `plateReads`, `readers` and `softwareUpdate` from the signed GET /v1/edge/snapshot. Not acknowledged. Losing a hint is harmless because the bridge also reconciles on every (re)connect. A bridge that does not implement the I/O controller contract drops it like any unknown command. Additive after 0.1.1-alpha.",
   "type": "object",
   "required": ["protocolVersion", "commandId", "commandType", "issuedAt", "payload"],
   "additionalProperties": false,

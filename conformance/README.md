@@ -186,6 +186,22 @@ member names of the reference reader: an implementation with another reader
 maps its own names first. Every `expected.event` is valid against
 `schemas/events/plate-read.schema.json`. Plates are made up.
 
+## Software-update vectors
+
+For bridges that accept remote updates, and for a cloud that checks a release
+before it orders it ([software-update.md](../docs/software-update.md)):
+
+| Vector | Side | Locks in |
+|---|---|---|
+| `test-vectors/common/software-release-v1.json` | both | `documents`: which signed envelopes are accepted and the code of each refusal (§3 to §5). `install` and `revert`: the checks of an order, in their order (§6). `trust`: replacing the list of keys (§5) |
+
+One file with four tables; its `description` defines how to read them. An
+`envelope` is raw text, so spellings a parser would hide reach the reader
+unchanged. A cloud can skip `install` and `revert`; `trust` is what it checks before
+it stores a list. Codes that depend on the machine (space, the program's own answer,
+the trial) are not here. The seeds in `keys` are public: a program that ships MUST
+NOT believe their keys.
+
 ## Running
 
 The reference runner lives in the `colmena-edge` repository. From there:

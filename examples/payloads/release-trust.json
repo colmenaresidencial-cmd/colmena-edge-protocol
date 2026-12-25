@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "kind": "trust",
+  "trustVersion": 2,
+  "releaseKeys": [
+    {
+      "id": "6c8f8607dbe87077",
+      "publicKey": "F8t5+ytBIPKx7GXkGY1uCLKOgT/rAeSkAIObheGAgM4="
+    }
+  ],
+  "recoveryKeys": [
+    {
+      "id": "b14705888f4a6839",
+      "publicKey": "11l5O7wTooGagnx2rbb7qKSa7gB/SfLQmS2ZuCWtLEg="
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "kind": "edged",
+  "channel": "stable",
+  "release": 200000000,
+  "version": "0.2.0",
+  "commit": "3f1c9a7e5b2d48061c7f9e0ab4d6528317ce90fa",
+  "variants": [
+    "cm4-gpio",
+    "modbus-tcp"
+  ],
+  "requires": {
+    "updaterApi": 1,
+    "unitRevision": 1
+  },
+  "compatFrom": 100300027,
+  "securityFloor": 0,
+  "notes": "Corrige la lectura de QR en la salida.",
+  "files": [
+    {
+      "arch": "arm64",
+      "size": 24117248,
+      "sha256": "27bbd36a7fbbb10ec1eda05198ca5401041a330a642784d378bfbc9c5916fe0f",
+      "url": "https://apt.colmena-app.com/releases/0.2.0/edged-linux-arm64"
+    },
+    {
+      "arch": "amd64",
+      "size": 25001984,
+      "sha256": "2bb8acf3c7457f0a35d3e3eeeba8ad08f9d7e642bdf1d1d63c73959b50f1ec76",
+      "url": "https://apt.colmena-app.com/releases/0.2.0/edged-linux-amd64"
+    }
+  ],
+  "packages": [
+    {
+      "name": "colmena-edge_0.2.0_arm64.deb",
+      "sha256": "710edf5ec8e8bb462b728be5672f312d582456b474690fc15fb933b7829614df"
+    }
+  ]
+}
