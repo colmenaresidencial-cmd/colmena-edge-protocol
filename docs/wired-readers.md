@@ -73,7 +73,9 @@ with `IO_CONFIG_SYNC` (wire-protocol.md §3.8). Schema:
 4. **One input, one use.** An input used as `carInput` never works as the button
    of an access point, whatever the access point says. Cloud and admin refuse
    the pair too.
-5. A wipe deletes the config, the tags and the key.
+5. A wipe, and a new pairing, delete the config, the tags and the key.
+6. The address of the relay module is refused as a reader (`INVALID_ADDRESS`):
+   it accepts few connections and the relays need theirs.
 
 ## 2. Tags in `GET /v1/edge/resident-credentials`
 
@@ -120,6 +122,8 @@ First match wins. Times are read from the monotonic clock of the bridge.
 | 8 | This vehicle opened **another** lane and was read there at most 3 s ago | DENY `ANTI_PASSBACK` |
 | 9 | Otherwise | GRANT |
 
+- Row 2 holds for a QR reader with a `carInput` too; the rest of a code's
+  decision is wire-protocol.md §7.5 and §8.4.
 - Rows 7 and 8 count **openings**, not reads. A car that waits for two minutes in
   front of the reader opens once.
 - A grant is a pass use (§7.4): durable before the relay, sent until the cloud
@@ -166,7 +170,7 @@ opening as always. One window per reader: a new one replaces the old. It answers
 | `KNOWN` | `ENROLL`: only listed tags were read; `credentialId` says which. |
 | `SEVERAL` | `ENROLL`: two or more different unknown tags. Nothing is enrolled. |
 | `NONE` | The window ended without a read. |
-| `UNAVAILABLE` | There is no such reader, or it is not connected. |
+| `UNAVAILABLE` | There is no such reader, it is not connected, or it cannot do what was asked (`ENROLL` at a QR reader). |
 
 - `value` (lowercase hex) is sent **only** for `ENROLL` with `READ`. It is the only
   time a number leaves the bridge: never logged, never buffered on disk. If the
@@ -221,7 +225,9 @@ during a cable fault never opens a gate late.
 
 - The byte order of the Wiegand converter. A tag enrolled by reading it does not
   depend on it; a number typed by hand does.
-- Whether a given reader repeats a tag held in front of it (`readTwice`).
+- Whether a given reader repeats a tag held in front of it (`readTwice`). One that
+  sends each tag only once has a cost: a car that arrives inside the 5 s of §3.1
+  must show its tag again, because nothing is kept to open later.
 - The `accesspro` frames beyond the samples of its manual.
 
 ## 8. Compatibility

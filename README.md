@@ -77,6 +77,10 @@ docs/
                          driving a Modbus TCP relay module), its cloud I/O
                          config, heartbeat additions and RELAY_TEST.
 
+  wired-readers.md       Normative contract of wired readers v1: RFID tags at
+                         the vehicle lanes and QR readers over RS-485 or USB,
+                         configured by the cloud and decided on the bridge.
+
   offline-semantics.md   What the Edge bridge guarantees when the cloud is
                          unreachable. Critical for access control —
                          operations must NOT fail closed.
@@ -159,7 +163,8 @@ underneath.
 [`docs/wire-protocol.md`](docs/wire-protocol.md) is the source of truth.
 Cloud-side endpoint signatures and edge-side reactions must conform.
 For the `modbus-tcp` variant and the cloud-configured I/O controller, see
-[`docs/io-controller-modbus.md`](docs/io-controller-modbus.md).
+[`docs/io-controller-modbus.md`](docs/io-controller-modbus.md). For RFID and QR
+readers wired to a bridge, see [`docs/wired-readers.md`](docs/wired-readers.md).
 
 **You're auditing this protocol for compliance / pentest:**
 read [`docs/wire-protocol.md`](docs/wire-protocol.md) for the data
