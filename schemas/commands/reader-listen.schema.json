@@ -22,7 +22,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 128,
-      "description": "A UUIDv4 from the cloud, echoed as lastRelayTest.commandId. Opaque to the bridge."
+      "description": "A UUIDv4 from the cloud. Opaque to the bridge."
     },
     "commandType": {
       "type": "string",
@@ -35,7 +35,7 @@
     "expiresAt": {
       "type": "string",
       "format": "date-time",
-      "description": "issuedAt + 10 s. A test click that arrives late is dropped, never fired."
+      "description": "The end of the window. The bridge listens until then, never longer than 120 s; a command that arrives late is dropped."
     },
     "payload": {
       "type": "object",
