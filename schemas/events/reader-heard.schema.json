@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/colmenaresidencial-cmd/colmena-edge-protocol/schemas/events/reader-heard.schema.json",
+  "title": "READER_HEARD event",
+  "description": "The one answer to a READER_LISTEN (docs/wired-readers.md §4).",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "eventId",
+    "eventType",
+    "edgeBridgeId",
+    "occurredAt",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$"
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Idempotency key: a UUIDv4 made by the bridge."
+    },
+    "eventType": {
+      "type": "string",
+      "const": "READER_HEARD"
+    },
+    "edgeBridgeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the reader decided, on the bridge's system clock: the instant of sending minus ageMs. With an unknown age, the reader's own date, only when it is between 15 min and 24 h old. The cloud derives notIfOpenedSince from it."
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "listenId",
+        "readerId",
+        "outcome"
+      ],
+      "properties": {
+        "listenId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "readerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "outcome": {
+          "enum": [
+            "READ",
+            "KNOWN",
+            "SEVERAL",
+            "NONE",
+            "UNAVAILABLE"
+          ]
+        },
+        "format": {
+          "enum": [
+            "WG26",
+            "WG34",
+            "EPC96",
+            "TID96",
+            "QR"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{2}){3,12}$",
+          "description": "Only for ENROLL with READ."
+        },
+        "credentialId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Only for KNOWN."
+        }
+      }
+    }
+  }
+}

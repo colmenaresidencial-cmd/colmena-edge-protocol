@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "0.1.1-alpha",
+  "commandId": "9a1f1f0e-3b7a-4c8c-8a10-5a4f2f0b7c01",
+  "commandType": "READER_LISTEN",
+  "issuedAt": "2026-12-24T18:00:00Z",
+  "expiresAt": "2026-12-24T18:01:00Z",
+  "payload": {
+    "listenId": "3c0c8b1a-8d8a-4e7f-9c56-1b6f0b1f9d10",
+    "readerId": "6f1d6c1e-0c0e-4b43-9a53-0a6f7a0f5b11",
+    "purpose": "ENROLL"
+  }
+}

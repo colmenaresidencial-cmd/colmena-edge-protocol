@@ -1,0 +1,225 @@
+{
+  "description": "docs/wired-readers.md §3. Lanes L1 and L4 are in `lanes`, L2 is not. Tags A and A2 belong to car 1, B to car 2, X is not listed. Every case starts with nothing opened and a fresh list.",
+  "cases": [
+    {
+      "name": "listed tag opens",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        }
+      ]
+    },
+    {
+      "name": "unknown tag",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "X",
+          "lane": "L1",
+          "result": "UNKNOWN_CREDENTIAL"
+        }
+      ]
+    },
+    {
+      "name": "lane without tags",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L2",
+          "result": "WRONG_AP_SCOPE"
+        }
+      ]
+    },
+    {
+      "name": "a car that waits opens once",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        },
+        {
+          "atMs": 5000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED"
+        },
+        {
+          "atMs": 14000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED"
+        },
+        {
+          "atMs": 23000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED"
+        }
+      ]
+    },
+    {
+      "name": "it left and came back",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        },
+        {
+          "atMs": 10001,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        }
+      ]
+    },
+    {
+      "name": "the second tag of the same car",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        },
+        {
+          "atMs": 1000,
+          "tag": "A2",
+          "lane": "L1",
+          "result": "IGNORED"
+        }
+      ]
+    },
+    {
+      "name": "the reader of the next lane",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        },
+        {
+          "atMs": 1000,
+          "tag": "A",
+          "lane": "L4",
+          "result": "ANTI_PASSBACK"
+        },
+        {
+          "atMs": 3000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED"
+        },
+        {
+          "atMs": 5000,
+          "tag": "A",
+          "lane": "L4",
+          "result": "ANTI_PASSBACK"
+        },
+        {
+          "atMs": 9000,
+          "tag": "A",
+          "lane": "L4",
+          "result": "GRANT"
+        }
+      ]
+    },
+    {
+      "name": "another car right behind",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT"
+        },
+        {
+          "atMs": 6000,
+          "tag": "B",
+          "lane": "L1",
+          "result": "GRANT"
+        }
+      ]
+    },
+    {
+      "name": "old read",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED",
+          "ageMs": 2001
+        }
+      ]
+    },
+    {
+      "name": "stale list",
+      "listAgeSec": 86401,
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "CACHE_STALE"
+        }
+      ]
+    },
+    {
+      "name": "no car in the lane",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED",
+          "car": false
+        },
+        {
+          "atMs": 1000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT",
+          "car": true
+        }
+      ]
+    },
+    {
+      "name": "with a car input the arrival counts",
+      "reads": [
+        {
+          "atMs": 0,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT",
+          "car": true,
+          "arrival": 1
+        },
+        {
+          "atMs": 60000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "IGNORED",
+          "car": true,
+          "arrival": 1
+        },
+        {
+          "atMs": 80000,
+          "tag": "A",
+          "lane": "L1",
+          "result": "GRANT",
+          "car": true,
+          "arrival": 2
+        }
+      ]
+    }
+  ]
+}

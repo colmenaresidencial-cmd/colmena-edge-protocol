@@ -49,6 +49,14 @@ member and admit exactly what they admitted before (see
 
 ### Added
 
+- Wired readers v1 (`docs/wired-readers.md`): `readers` in the snapshot,
+  `DEVICE_HEALTH.readers`, the command `READER_LISTEN` and the event
+  `READER_HEARD`; vehicle tags in `GET /v1/edge/resident-credentials`
+  (`tagKey`, `lanes`, kind `VEHICLE_TAG`) decided by the bridge without
+  internet; and the barrier guard for every open a wired reader decides.
+  Additive: off until a reader is configured. Vectors
+  `common/vehicle-tag-mac.json`, `edge-side/reader-decoders/` and
+  `edge-side/vehicle-tag-evaluator/`.
 - Exit readers for guest passes (`wire-protocol.md` §7.5.1): optional member
   `exits` in the `200` body of `GET /v1/edge/guest-passes` (who is inside now,
   part of the `ETag`), exit decision table, pass uses with a `direction`,
